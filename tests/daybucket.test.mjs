@@ -273,13 +273,13 @@ test('a settings change alone never moves the read-side release', async () => {
   config.releaseLimit.windowDays = 3
   config.weightTarget.targetKg = 60
   assert.equal(bridge.profileSnapshot(), stored, '改设置不触发重算：拿回的还是同一份快照')
-  assert.equal(bridge.profileSnapshot().release.limitDays, 7, '上限仍是快照记的那个口径')
+  assert.equal(bridge.profileSnapshot().release.limitDays, 30, '上限仍是快照记的那个口径')
 
   // 时钟推进时才重算，而重算的口径取快照自己记的那一份，不重读设置。
   advance(DAY)
   const next = bridge.profileSnapshot()
   assert.equal(next.release.holdDays, 1, '时钟推进：释放支重算')
-  assert.equal(next.release.limitDays, 7, '重算只吃时钟：上限还是快照记的 7 天，没被热改的 3 天带偏')
+  assert.equal(next.release.limitDays, 30, '重算只吃时钟：上限还是快照记的 30 天，没被热改的 3 天带偏')
 })
 
 test('the memo and the read side derive the same release from the same inputs', async () => {

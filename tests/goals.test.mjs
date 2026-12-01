@@ -63,8 +63,8 @@ function atLocal(hour, minute) {
   return d.toISOString()
 }
 
-test('goal domain declares one per-record table under control_ledger_goals', () => {
-  assert.equal(GOALS_DOMAIN_NAME, 'control_ledger_goals')
+test('goal domain declares one per-record table under life_ledger_goals', () => {
+  assert.equal(GOALS_DOMAIN_NAME, 'life_ledger_goals')
   assert.match(GOALS_DOMAIN_NAME, /^[a-z][a-z0-9_]*$/u, 'domain 名必须过 UNIT_NAME_RE')
   assert.equal(GOALS_DOMAIN_VERSION, 1)
   assert.equal(TABLE_GOALS, 'goals')
@@ -78,7 +78,7 @@ test('goal domain declares one per-record table under control_ledger_goals', () 
 
 test('assertDomainSpec rejects what the real facility rejects', () => {
   assert.match(assertDomainSpec(null), /must be an object/u)
-  assert.match(assertDomainSpec({ ...DOMAIN_SPEC, name: 'control-ledger-goals' }), /must match/u)
+  assert.match(assertDomainSpec({ ...DOMAIN_SPEC, name: 'life-ledger-goals' }), /must match/u)
   assert.match(assertDomainSpec({ ...DOMAIN_SPEC, version: 1.5 }), /non-negative integer/u)
   assert.match(assertDomainSpec({ ...DOMAIN_SPEC, version: -1 }), /non-negative integer/u)
   assert.match(assertDomainSpec({ ...DOMAIN_SPEC, layout: 'rows' }), /layout/u)
@@ -345,20 +345,21 @@ test('a task goalId rides on registration and a legacy row without goalId still 
   assert.equal('goalId' in TASK_SCHEMA.parse(bare), false, '读不迁移、不补默认')
 })
 
-test('lateNight: 23:30 user flagged, 12:00 not, and the line follows sleepBaseline', () => {
+test('lateNight: 23:40 flagged, 23:00 and 12:00 not, and the line follows sleepBaseline', () => {
   const config = resolveConfig({})
-  assert.equal(config.routine.sleepBaseline, '23:00', '默认睡线是 23:00')
+  assert.equal(config.routine.sleepBaseline, '23:30', '默认睡线是 23:30')
 
-  const late = { time: atLocal(23, 30), type: 'user/message', seq: 1 }
+  const late = { time: atLocal(23, 40), type: 'user/message', seq: 1 }
   const noon = { time: atLocal(12, 0), type: 'user/message', seq: 2 }
-  assert.equal(lateNightOf(late, config), true, '23:30 过了 23:00 睡线，标候选')
+  assert.equal(lateNightOf(late, config), true, '23:40 过了 23:30 睡线，标候选')
   assert.equal(lateNightOf(noon, config), false, '12:00 不过线，不标')
-  assert.equal(lateNightOf({ time: atLocal(23, 0) }, config), true, '恰好等于睡线算过线（[baseline, 24:00)）')
+  assert.equal(lateNightOf({ time: atLocal(23, 30) }, config), true, '恰好等于睡线算过线（[baseline, 24:00)）')
+  assert.equal(lateNightOf({ time: atLocal(23, 0) }, config), false, '23:00 在 23:30 睡线之前，不标')
 
   // 改 sleepBaseline 判定随动：同一条 22:30 的消息，随线走。
   const earlier = resolveConfig({ routine: { sleepBaseline: '22:00' } })
   const halfTen = { time: atLocal(22, 30) }
-  assert.equal(lateNightOf(halfTen, config), false, '没改之前 22:30 还不过 23:00 的线')
+  assert.equal(lateNightOf(halfTen, config), false, '没改之前 22:30 还不过 23:30 的线')
   assert.equal(lateNightOf(halfTen, earlier), true, '睡线改到 22:00，22:30 就过线')
   assert.equal(lateNightOf({}, config), false, '没有 time 就不判')
 })

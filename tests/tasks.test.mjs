@@ -4,7 +4,7 @@
  * 以及 `lib/memory.js` 里那一段「追加 tasks 域初始化与 open 句柄」的接线。
  *
  * 存储桩只复刻句柄用到的那几样（open → 表句柄 get/put/entries/size、close、落盘前跑
- * schema）。真正的后端（`~/.dsh/storages/control_ledger_tasks/` 的目录与 0700/0600、
+ * schema）。真正的后端（`~/.dsh/storages/life_ledger_tasks/` 的目录与 0700/0600、
  * JSON 每记录一份）是 storageDomain 的事，由 `npm run check:live` 那条线验，stub 不冒充。
  *
  * Run with `node --test scripts/tasks-test.mjs`.
@@ -111,8 +111,8 @@ function createStorage() {
   return { calls, domains, openedNames, storageDomain }
 }
 
-test('the task book declares one per-record table under control_ledger_tasks', () => {
-  assert.equal(TASKS_DOMAIN_NAME, 'control_ledger_tasks')
+test('the task book declares one per-record table under life_ledger_tasks', () => {
+  assert.equal(TASKS_DOMAIN_NAME, 'life_ledger_tasks')
   assert.equal(TASKS_DOMAIN_VERSION, 1)
   assert.equal(TABLE_TASKS, 'tasks')
   assert.equal(assertTasksDomainSpec(TASKS_DOMAIN_SPEC), null, 'the declaration passes the shape check')
@@ -124,7 +124,7 @@ test('the task book declares one per-record table under control_ledger_tasks', (
 })
 
 test('the domain shape check rejects what the real facility rejects', () => {
-  assert.match(assertTasksDomainSpec({ ...TASKS_DOMAIN_SPEC, name: 'control-ledger-tasks' }), /must match/u)
+  assert.match(assertTasksDomainSpec({ ...TASKS_DOMAIN_SPEC, name: 'life-ledger-tasks' }), /must match/u)
   assert.match(assertTasksDomainSpec({ ...TASKS_DOMAIN_SPEC, version: -1 }), /non-negative integer/u)
   assert.match(assertTasksDomainSpec({ ...TASKS_DOMAIN_SPEC, layout: 'rows' }), /layout/u)
   assert.match(assertTasksDomainSpec({ ...TASKS_DOMAIN_SPEC, invalidRecords: 'skip' }), /invalidRecords/u)
@@ -435,12 +435,12 @@ test('memory.js hands its storageDomain to the task book without opening it', as
   bridge.attach(storage.storageDomain)
   await bridge.flush()
   assert.equal(storage.calls.opens, 1, 'only the memory domain is opened at mount')
-  assert.deepEqual(storage.openedNames, ['control_ledger_memory'])
+  assert.deepEqual(storage.openedNames, ['life_ledger_memory'])
   assert.equal(bridge.taskBook.status, 'idle', 'the task book waits for its first real use')
 
   const registered = await bridge.taskBook.registerTask(event())
   assert.equal(registered.created, true)
-  assert.deepEqual(storage.openedNames, ['control_ledger_memory', TASKS_DOMAIN_NAME],
+  assert.deepEqual(storage.openedNames, ['life_ledger_memory', TASKS_DOMAIN_NAME],
     'the task book opens its own domain, not the memory one')
   assert.equal(bridge.status, 'ready', 'the memory domain is untouched by the task domain')
 

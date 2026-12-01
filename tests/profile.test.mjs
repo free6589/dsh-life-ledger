@@ -79,7 +79,7 @@ test('weight: latest value, 7-day average, trend and distance to target', () => 
   // 7 days back from day 9 keeps day 3, 5 and 9 — day 0 falls out of the window.
   assert.equal(profile.weight.avg7d, 64.3)
   assert.equal(profile.weight.trendKg, -0.6)
-  assert.equal(profile.weight.targetDelta, -1, 'target is 65kg by default')
+  assert.equal(profile.weight.targetDelta, 4, '默认目标是 60kg：最新 64.0 高 4')
 })
 
 test('weight: absurd numbers are ignored instead of trusted', () => {
@@ -127,7 +127,7 @@ test('release: a limit-only row never fabricates a release event (Bug1)', () => 
   ], config, day(2))
   assert.equal(limitOnly.release.state, 'none', 'no state event means no state')
   assert.equal(limitOnly.release.lastReleaseAt, null, 'no release event means no lastReleaseAt')
-  assert.equal(limitOnly.release.limitDays, 7)
+  assert.equal(limitOnly.release.limitDays, 30)
   const line = profileLines(limitOnly).find(text => text.includes('配额'))
   assert.match(line, /无配额记录/u)
   assert.ok(!line.includes('最近发放'), 'no release record must not claim a recent release')
@@ -598,11 +598,11 @@ test('the memo reuses one derivation until the records, the target or the day ch
   assert.equal(next.release.holdDays, 2)
 
   // 热更新改了目标体重：记录没动，画像读的口径值变了，必须重算。
-  const retargeted = resolveConfig({ weightTarget: { targetKg: 60 } })
+  const retargeted = resolveConfig({ weightTarget: { targetKg: 55 } })
   const rebased = memo(grown, retargeted, now)
   assert.notEqual(rebased, next)
   assert.deepEqual(rebased, deriveProfile(grown, retargeted, now))
-  assert.equal(rebased.weight.targetDelta, 4.8, '64.8kg 对 60kg 的目标')
+  assert.equal(rebased.weight.targetDelta, 9.8, '64.8kg 对 55kg 的目标')
   assert.equal(rebased.updatedAt, next.updatedAt, '口径值变了、数据没变：时间戳同样不动')
 
   // 跨了一个自然日：扣住天数跟着 now 走，但时间戳不跟着——这一轮变的不是数据。
@@ -638,25 +638,28 @@ test('the memo key is the value the branches compute with, not a second read of 
   assert.equal(first.weight.targetDelta, -0.2, '结论按记进缓存的 65 算，不是另一次读到的 70')
   // 键与结论同源之后，同口径的配置一定命中。
   assert.equal(memo(records, { weightTarget: { targetKg: 65 }, releaseLimit: { windowDays: 7 } }, now), first)
-  assert.equal(memo(records, config, now), first, 'resolveConfig 出来的同口径配置同样命中')
+  const same = resolveConfig({ weightTarget: { targetKg: 65 }, releaseLimit: { windowDays: 7 } })
+  assert.equal(memo(records, same, now), first, 'resolveConfig 出来的同口径配置同样命中')
 })
 
 test('a target the weight branch ignores does not count as a changed caliber', () => {
   const records = [fact({ time: day(1), category: 'weight', role: 'user', fields: { valueKg: 64.8 }, seq: 1 })]
   const memo = createProfileMemo()
   const now = day(2)
-  const first = memo(records, config, now)
+  // 目标体重显式钉死 65：这一条测的是"同一结论、不同写法算同口径"，跟默认值无关。
+  const at65 = resolveConfig({ weightTarget: { targetKg: 65, toleranceKg: 0.5 } })
+  const first = memo(records, at65, now)
   assert.equal(first.weight.targetDelta, -0.2, '64.8kg 对 65kg 的目标')
 
   // `weightProfile` 只在 targetKg 是有限数字时算偏差，"没有目标"与"目标非法"是同一
   // 个口径、同一个结论。缓存键也得是同一个，否则每一轮都白重算一遍。
-  const noTarget = { ...config, weightTarget: undefined }
-  const junkTarget = { ...config, weightTarget: { targetKg: Number.NaN, toleranceKg: 0.5 } }
+  const noTarget = { ...at65, weightTarget: undefined }
+  const junkTarget = { ...at65, weightTarget: { targetKg: Number.NaN, toleranceKg: 0.5 } }
   const without = memo(records, noTarget, now)
   assert.notEqual(without, first, '口径真的变了：65 → 没有目标')
   assert.equal(without.weight.targetDelta, null, '没有目标就没有偏差')
   assert.equal(memo(records, junkTarget, now), without, '非有限的 targetKg 与"没有目标"同口径，命中')
-  assert.equal(memo(records, { ...config, weightTarget: undefined }, now), without, '同值不同对象也命中')
+  assert.equal(memo(records, { ...at65, weightTarget: undefined }, now), without, '同值不同对象也命中')
 })
 
 test('a live config is read through a single snapshot per derivation', () => {

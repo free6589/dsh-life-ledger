@@ -1,81 +1,120 @@
 # life-ledger
 
-个人生活台账的引擎：把一条条消息归成带类型的记录，折成一份会话投影，算出只含结论的画像，
-再把要注入的框架段落按所选的 persona 渲染出来。全部是纯函数，不联网、不落盘、不调模型。
+个人生活台账：把一条条消息归成带类型的记录，折成一份会话投影，算出只含结论的画像，
+再把要注入的框架段落按所选的 persona 渲染出来。引擎是纯函数——不联网、不落盘、不调模型；
+外面套一层 DeepSeek Harness（DSH）插件，把同一套东西接进宿主：会话头部一个开关、
+系统提示里一段框架、一个查询工具、一页只读账桌。
 
 ## 这是什么
 
-四个可拆开的环节：
+五个可拆开的环节：
 
-- **归类**（`lib/taxonomy.js`、`lib/fold.js`）：十类主分类往下再分细分，命中数多者胜，并列取先声明。
-  一句话没命中主分类时，细分词表还能把它救回来。另有一套正则从原文抽出体重、餐次、拨打量、
-  入睡时刻这类结构化字段。
+- **归类**（`lib/taxonomy.js`、`lib/fold.js`）：十类主分类往下再分细分，命中数多者胜，
+  并列取先声明。一句话没命中主分类时，细分词表还能把它救回来。另有一套正则从原文抽出
+  体重、餐次、拨打量、入睡时刻这类结构化字段。
 - **折叠**（`lib/fold.js`）：把一串会话事件折成当前状态——按类分组的记录、计数、被裁掉的条数。
-- **画像**（`lib/profile.js`）：只从记录里算结论，不存原文：体重最新值与趋势、配额状态与剩余、
-  违规计数、健康标记。
-- **注入段**（`lib/section.js`、`lib/persona.js`）：把框架六段、画像结论、按类快照拼成一段文本，
-  交给上层塞进系统提示。框架文本由 persona 预设提供。
+- **画像**（`lib/profile.js`）：只从记录里算结论，不存原文：体重最新值与趋势、配额状态与
+  剩余、违规计数、健康标记。
+- **注入段**（`lib/section.js`、`lib/persona.js`）：把框架六段、画像结论、按类快照拼成一段
+  文本。框架文本由 persona 预设提供。
+- **宿主接线**（`index.js`、`client.js`）：插件入口、按会话的开关、查询工具、设置页与账桌
+  面板。只有挂进 DSH 才有意义，单独 import 也能跑（入口会把引擎再导出）。
 
 数据层（`lib/tasks.js`、`lib/goals.js`、`lib/verdicts.js`、`lib/memory.js`、`lib/remote.js`）
 也在仓库里，都是自带依赖的纯模块，可单独用。
 
-## 第一版包含什么
+## 第二版包含什么
 
 | 有 | 说明 |
 | --- | --- |
 | 归类、折叠、画像、注入段 | `lib/` 下的引擎，`npm test` 覆盖 |
 | persona 预设 | `personas/secretary.json`（默认）、`personas/ledger-dom.json`（可选） |
 | 差事 / 目标 / 裁决先例 / 跨会话存储 / 远端出口 | `lib/` 下的数据层模块 |
+| **DSH 插件层** | `index.js`（宿主）、`client.js`（web 界面）、`locale/`、`cordis.patch.yml`、`icon.svg` |
 | 命令行 | `bin/life-ledger.mjs`：classify / profile / section / personas |
-| 测试 | 23 个用例文件，307 个用例 |
+| 测试 | 24 个用例文件，316 个用例（310 过 / 0 失败 / 6 跳过） |
 
-第一版**不含**：DeepSeek Harness（DSH）的宿主接线（插件入口、web 界面、设置页、命令注册）。
-那部分和宿主 API 绑死，留在私有仓，等引擎在这里稳定后再抽出来单独发。所以在公开版里，
-`lib/` 能用、能测，但不能作为一个 DSH 插件直接挂进应用。
+第二版改了三件事：
+
+1. **默认值换成中性示例值。**作息、体重目标、配额上限不再是上一个部署的私人基准：
+   `07:00 起 / 23:30 睡`、`60kg ±1`、`4 次 / 30 天`。装好就能跑，要用自己的数就在
+   Config 里改——`lib/config.js` 的 `DEFAULTS` 是唯一来源。
+2. **全量更名。**域前缀、工具名、storageDomain、投影键、包名、命令、文档标题全部统一成
+   `life_ledger` / `life-ledger` / `Life Ledger`，旧名在仓库里 0 命中。
+3. **补齐宿主层。**第一版说"DSH 接线留在私有仓"的那部分搬回来了，脱敏之后可作为插件安装。
 
 ## 安装与运行
 
 零第三方依赖，Node ≥ 20。
 
-```bash
-# 从本地包安装（仓库根目录已 `npm pack` 出 tgz 时）
-npm install /path/to/life-ledger-0.1.0.tgz
+### 当库用 / 当命令行用
 
-# 或者直接在仓库里跑
-npm install
+```bash
+npm install          # 无第三方依赖，只是建个 node_modules 让 import 解析
 npm test
 npm run check
-```
 
-命令行：
-
-```bash
-life-ledger classify "体重 64.8kg"
-#{  "category": "weight", "subtype": "weigh", "about": "sub", "fields":{  "valueKg": 64.8 } }
+life-ledger classify "体重 58.6kg"
+# { "category": "weight", "subtype": "weigh", "about": "sub", "fields": { "valueKg": 58.6 } }
 
 life-ledger section --persona ledger-dom | head -3   # 看主从预设的注入段
 echo '[]' | life-ledger profile                     # 空账的画像结论
 life-ledger personas                                # 列出可选预设
 ```
 
-当库用：
+从本地包或其他项目里引用：
+
+```bash
+npm install /path/to/life-ledger-0.2.0.tgz
+```
 
 ```js
-import {  classifyMessage, resolveConfig, deriveProfile, profileLines, renderSection } from 'life-ledger'
+// 包根同时是插件入口与引擎入口：引擎面原样再导出一遍，库的用法不断
+import { classifyMessage, resolveConfig, deriveProfile, profileLines, renderSection } from 'life-ledger'
+// 只想拿引擎、不想碰宿主文件时：
+import { classifyMessage } from 'life-ledger/engine'
 
-const record = classifyMessage('昨晚 23:40 睡，今早 64.8kg')
+const record = classifyMessage('昨晚 23:40 睡，今早 58.6kg')
 const config = resolveConfig({ persona: 'secretary' })
 const profile = deriveProfile([record], config)
 console.log(profileLines(profile).join('\n'))
 ```
 
+### 当 DSH 插件装
+
+包里带了 `dsh.bundle.patch`（`cordis.patch.yml`）与 `dsh.client`（web 界面），所以它是一份
+完整的 bundle。在 DSH 里安装：
+
+```
+plugin_manager  action: install_bundle   target: /path/to/life-ledger-0.2.0.tgz
+```
+
+装完 `cordis.patch.yml` 会插两行：
+
+- `life-ledger`——插件本体，应用级。开关仍是按会话、默认关闭：任何目录的会话都要用户自己
+  `/life-ledger on` 才开启。
+- `preset-life-ledger`——可选 agent preset，把同一个插件装进一个会话组合里，供"这个工作区
+  专用"的会话选用。没被选中时它只是一条定义，不产生任何行为。
+
+要用自己的目录自动开、或关掉跨会话库，在 profile 的 `cordis.patch.yml` 里加同名行覆盖配置：
+
+```yaml
+- insert:
+    - id: life-ledger
+      name: life-ledger
+      config: { autoOnDirs: ['/srv/life-ledger-workspace'], memory: true }
+```
+
+设置页里能改的是机器配置（跨会话库、远端出口、账桌面板、高级区的关键词与框架文本）；
+作息/体重/配额基准是规矩，在对话里改，不进设置页。
+
 ## persona：默认中性秘书
 
-注入框架的六段（身份、职责/权、配额逻辑、纪律/禁项、不罚原则、提醒方式）以及段落标签、
+注入框架的六段（身份、职责、配额逻辑、记录纪律、不罚原则、提醒方式）以及段落标签、
 配额用词，全部由 persona 预设提供。默认是 `secretary`——一个只记账、只核对、只提醒的秘书，
 不带任何主从角色。
 
-`ledger-dom` 是可选预设，保留原始的归属主从框架（狗 / 主人）。它**只在显式选择时**生效：
+`ledger-dom` 是可选预设，保留原始的归属主从框架。它**只在显式选择时**生效：
 
 ```js
 resolveConfig({ persona: 'ledger-dom' })   // 切到主从预设
@@ -85,46 +124,69 @@ resolveConfig({ persona: 'ledger-dom' })   // 切到主从预设
 `lib/persona.js` 的 `PRESET_FILES` 清单里登记 id，就能用 `persona: '<你的 id>'` 选中。
 预设只换注入文本与用词，不改分类表、不改画像字段。
 
+## 命名
+
+三套写法，各管一段，都从旧名换过来了：
+
+| 形态 | 用在哪 |
+| --- | --- |
+| `life_ledger` | 域前缀（`life_ledger_memory`、`life_ledger_tasks`、`life_ledger_goals`、`life_ledger_verdicts`、`life_ledger_extractions`）、查询工具名 `life_ledger`、差事工具名 `life_ledger_task` |
+| `life-ledger` | 包名、`/life-ledger on\|off\|status\|desk` 命令、插件行 id、设置页命名空间、模块注册 id |
+| `Life Ledger` / `lifeLedger` | 文档标题、宿主投影键 `lifeLedger` |
+
+旧域前缀的三种写法（蛇形、连字符、驼峰）在仓库、测试、文档、locale 里都是 0 命中；
+`tests/plugin-layer.test.mjs` 有一条扫描钉着这件事，避免下一次复制粘贴又带回来。
+
 ## 目录结构
 
 ```
 life-ledger/
+  index.js        Host 插件入口（apply / Config / inject），同时把引擎再导出
+  client.js       web 界面那半边：会话开关、设置页、账桌面板
+  cordis.patch.yml  bundle patch 示例（本体 + 可选 preset）
+  locale/         Plugin Manager 读的标题与描述（en / zh）
+  icon.svg        插件图标
   lib/            引擎与数据层（persona.js 加载预设，config.js 管默认值与校验）
   personas/       secretary.json（默认）、ledger-dom.json（可选）
   bin/            life-ledger 命令行
   docs/METHOD.md  归类与口径的方法论文档（版本史在里面）
-  tests/          node:test 用例
+  tests/          node:test 用例（24 个文件）
   README.md
   PRIVACY-REVIEW.md  原私有仓每个路径的去留结论
-  VERIFICATION.md    第一版验证记录
+  VERIFICATION.md    第一版与第二版的验证记录
 ```
 
 ## 测试
 
 ```bash
-npm test        # 307 tests / 301 pass / 0 fail / 6 skip
-npm run check   # 对 lib/*.js 与 bin/*.mjs 逐个 node --check
+npm test        # 316 tests / 310 pass / 0 fail / 6 skip
+npm run check   # index.js、client.js、lib/*.js、bin/*.mjs 逐个 node --check，外加三份 JSON 能解析
 ```
 
 其中 6 条 skip 是「真实模型层」用例：公开版没有装模型抽取后端，用例检测到缺实现后自行跳过，
 不是被压成静默通过。详见 `VERIFICATION.md`。
 
-## 命名
-
-引擎里沿用了上游内部命名：域前缀 `control_ledger_*`、工具名 `control_ledger`。公开版没改，
-因为改了会破坏已有数据的键与新老版本对齐。对外包名是 `life-ledger`；内部标识按上面的旧名读即可。
+`tests/plugin-layer.test.mjs`（9 条）测的不是账本逻辑，而是"这个包真的能当插件装"：清单里
+指的文件都在、bundle patch 的名字与包名对得上、浏览器那半边的注册 id 与包名一致、入口能
+import 出 `apply` / `Config` / `inject`，以及运行时文件里没有私路径、私地址、私密钥与私有
+文档名。
 
 ## 隐私与数据
 
-引擎不发网络请求、不读本机文件、不调模型。`lib/remote.js` 的远端出口是一组开关，默认
-`enabled: false`，关闭时是彻底的 no-op。跑测试用的临时目录在系统 tmp 下，用例结束即删。
-原私有仓里的真实会话、人物档案、部署配置一律没有进这个仓库，逐条结论见 `PRIVACY-REVIEW.md`。
+引擎本身不发网络请求、不读本机文件、不调模型。装上插件之后才有落盘与宿主调用，都写在
+`PRIVACY-REVIEW.md` 里：
+
+- 跨会话库落在 `~/.dsh/storages/life_ledger_*` 下，目录 0700、文件 0600。
+- `lib/remote.js` 的远端出口默认 `enabled: false`，关闭时是彻底的 no-op；密钥只存路径字符串，
+  插件从不读密钥内容。
+- `injectFiles` 默认空清单，公开版不注入任何本机文件。
+- 原私有仓里的真实会话、人物档案、部署配置一律没有进这个仓库，逐条结论见 `PRIVACY-REVIEW.md`。
 
 ## 路线图
 
-- v0.2：把跨会话存储抽成一个可替换的适配器（内存 / 文件 / 自定义后端）。
-- v0.3：抽出 DSH 宿主适配层，恢复插件与设置页。
+- v0.3：把跨会话存储抽成一个可替换的适配器（内存 / 文件 / 自定义后端）。
 - v0.4：模型抽取后端改为可注入的 completer，开箱只有关键词路径。
+- v0.5：设置页与配置 schema 拆出宿主无关的一层，让引擎也能在别的宿主上用。
 
 ## License
 

@@ -345,10 +345,10 @@ test('extraction never throws and always returns an object', () => {
 })
 
 test('an ASCII keyword inside a longer word is not a hit', () => {
-  // 回归：`control-ledger` 的 `ledger` 里含 `edge`，一条代码侦察结论因此被记成
+  // 回归：`life-ledger` 的 `ledger` 里含 `edge`，一条代码侦察结论因此被记成
   // release/edged，画像把讨论当成了一次真实的边缘事件。
-  assert.equal(subtypeOf('release', 'control-ledger 是 per-session 开关'), 'general')
-  assert.equal(fieldsOf('release', '读 lib/fold.js 里的 control-ledger 常量').eventType, undefined)
+  assert.equal(subtypeOf('release', 'life-ledger 是 per-session 开关'), 'general')
+  assert.equal(fieldsOf('release', '读 lib/fold.js 里的 life-ledger 常量').eventType, undefined)
   assert.equal(subtypeOf('release', 'knowledge 库里没有这条'), 'general')
   // `ml` 不再从 `html` 里命中，但数字边界照旧：`800ml` 还是饮水。
   assert.equal(subtypeOf('diet', 'html 渲染'), 'general')
@@ -356,11 +356,11 @@ test('an ASCII keyword inside a longer word is not a hit', () => {
 })
 
 test('the main category matches ASCII keywords on a whole-word boundary too', () => {
-  // 回归：一级表里的 `edge` 曾按裸子串命中 `control-ledger`、`knowledge`，`ml`
+  // 回归：一级表里的 `edge` 曾按裸子串命中 `life-ledger`、`knowledge`，`ml`
   // 命中 `html`，于是一条代码侦察结论被记成 release，一条前端笔记被记成 diet。
   // 现在两级用同一把尺（taxonomy 的 keywordHits）：ASCII 关键词两侧不能是字母，
   // 数字仍算边界。
-  assert.equal(classify('control-ledger 是 per-session 开关', config.categories).category, 'other')
+  assert.equal(classify('life-ledger 是 per-session 开关', config.categories).category, 'other')
   assert.equal(classify('knowledge 库里没有这条', config.categories).category, 'other')
   assert.equal(classify('html 渲染', config.categories).category, 'other')
   // 整词照旧命中，数字边界也照旧命中。
@@ -380,7 +380,7 @@ test('release edged needs release wording around it', () => {
 
 test('a bare hunger statement is a diet record, not the trash slot', () => {
   // 复盘：23:40「我好饿」落成 category=other / subtype=unrelated / fields={}，
-  // 一整句话被当垃圾桶格丢掉（docs/governess-comms-review.md §一 / §四.1）。
+  // 一整句话被当垃圾桶格丢掉。细分词表认得出来就该救回来。
   const diet = SUBTYPES.find(entry => entry.id === 'diet')
   const hungry = diet.subtypes.find(subtype => subtype.id === 'hungry')
   assert.ok(hungry !== undefined, 'diet 组要有饥饿格')

@@ -56,12 +56,13 @@ test('the validator itself refuses a negative zero, which is what made this a bu
 })
 
 test('a 64.98kg weigh-in against a 65kg target concludes "level", not negative zero', () => {
-  // 原始算式就是 -0（`Math.round(-0.02 * 10) / 10`），所以这一条不是空跑。
+  // 原始算式就是 -0（`Math.round(-0.02 * 10) / 10`），所以这一条不是空跑。目标体重在这里
+  // 显式钉死：造出负零靠的是"比目标低一点点"，具体是哪个数跟默认值无关。
   assert.equal(Object.is(Math.round((64.98 - 65) * 10) / 10, -0), true, '原始算式确实落在负零上')
 
   const profile = deriveProfile(
     [fact({ seq: 1, category: 'weight', subtype: 'weigh', fields: { valueKg: 64.98 } })],
-    config,
+    resolveConfig({ weightTarget: { targetKg: 65, toleranceKg: 0.5 } }),
     day(1),
   )
   assert.equal(profile.weight.latestKg, 65, '64.98kg 保留一位小数')

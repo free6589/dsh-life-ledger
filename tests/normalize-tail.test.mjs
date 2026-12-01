@@ -33,13 +33,13 @@ function userMessage(text) {
     data: { source: { kind: 'user' }, content: [{ type: 'text', text }] },
   }
 }
-/** One `/control-ledger on` invocation as the command registry logs it. */
+/** One `/life-ledger on` invocation as the command registry logs it. */
 function commandRun(commandId) {
   return {
     type: 'command/run',
     seq: seq++,
     time: Date.parse('2026-11-22T08:00:00.000Z') + seq * 60_000,
-    data: { commandId, name: 'control-ledger', args: 'on', source: { kind: 'user' } },
+    data: { commandId, name: 'life-ledger', args: 'on', source: { kind: 'user' } },
   }
 }
 function commandDone(commandId) {

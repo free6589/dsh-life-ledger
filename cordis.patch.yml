@@ -1,0 +1,46 @@
+# 生活台账 / Life Ledger — bundle patch（示例）
+#
+# 两行，职责分开：
+#
+# 1. `life-ledger`——Host 插件本体，装在应用级。开关仍然是"按会话、默认关闭"：
+#    全局默认不动，任何目录的会话都要用户自己 /life-ledger on 才开启；唯一例外是
+#    Config.autoOnDirs 里列出的目录（默认清单为空，公开版不绑定任何本机目录），
+#    那里的新会话在首个 turn 由 Host 走正常命令通道自动开一次，日志留痕；用户手动
+#    off 之后不再自动开。
+#
+# 2. `preset-life-ledger`——可选的 agent preset，把同一个插件装进一个组合里，供
+#    "这个工作区专用"的会话选用。preset 由用户选择（agent-preset-registry 的
+#    default / selectedDefault，或新建会话时选），不按 cwd 自动匹配；没被选中时它
+#    只是一条定义，不产生任何行为。
+#
+#    用法：在 Profile 的 patch 里把 registry 的 default 改成 life-ledger，或在会话
+#    创建时选「生活台账」；只想让该目录的会话带插件时，可在 Plugin Manager 里停用
+#    第 1 行、只留 preset（两行同时挂载也能跑：投影单元同 key 同版本会共享，agent
+#    作用域的工具会遮蔽全局那个，跨会话库会复用已打开的 domain）。
+#
+# 开关本身不在 Config 里：它是按会话写进会话日志的（/life-ledger on|off），所以翻
+# 一个会话不会影响另一个。这里只放天生全局的值——分类关键词、作息/体重/配额基准、
+# 注入的框架文本、方法论版本（frameworkVersion，改规则必须 bump，见
+# docs/METHOD.md 第十四节）、跨会话库开关（memory）与目录级自动开（autoOn /
+# autoOnDirs）。每个字段都有可用默认值，所以下面空的 config 就是一份完整部署。
+#
+# To pin your own values, add a row with the same id to the profile's
+# cordis.patch.yml (a matching row replaces this config as a whole).
+- insert:
+    - id: life-ledger
+      name: life-ledger
+      # 例：只对某个目录自动开、或关掉跨会话库
+      #   config: { autoOnDirs: ['/srv/life-ledger-workspace'], memory: true }
+      config: {}
+
+    - id: preset-life-ledger
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: life-ledger
+        name: 生活台账
+        description: 生活台账的组合：注入框架、分类记账、跨会话累计与查询。
+        order: 900
+        plugins:
+          - id: life-ledger
+            name: life-ledger
+            config: {}

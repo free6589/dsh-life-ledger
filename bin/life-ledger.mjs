@@ -16,7 +16,7 @@ import{  classifyRecordText } from '../lib/fold.js'
 import{  deriveProfile, profileLines } from '../lib/profile.js'
 import{  renderSection } from '../lib/section.js'
 import{  resolveConfig } from '../lib/config.js'
-import{  PERSONAS, PERSONA_IDS } from '../lib/persona.js'
+import{  PERSONAS, PERSONA_IDS, termsOf } from '../lib/persona.js'
 
 function usage() {
   return [
@@ -77,7 +77,8 @@ function main(argv) {
     const raw = readStdin().trim()
     const records = raw === '' ? [] : JSON.parse(raw)
     if (!Array.isArray(records)) throw new Error('profile expects a JSON array of records on stdin')
-    return profileLines(deriveProfile(records, config)).join('\n')
+    // 措辞跟着 persona 走：选了主从预设，画像那几行的用词也得换，不能只换注入段。
+    return profileLines(deriveProfile(records, config), { terms: termsOf(config.persona) }).join('\n')
   }
   throw new Error('unknown command: ' + command + '\n\n' + usage())
 }

@@ -1,42 +1,66 @@
 {
   "name": "life-ledger",
-  "version": "0.1.0",
-  "description": "Personal life ledger: classify messages into a typed record stream, fold it into a session projection, derive a conclusions-only profile, and render the injected framework from a switchable persona preset.",
+  "version": "0.2.0",
+  "description": "Personal life ledger: classify messages into a typed record stream, fold it into a session projection, derive a conclusions-only profile, and render the injected framework from a switchable persona preset. Ships as an installable DeepSeek Harness plugin.",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "exports": {
-    ".": "./lib/index.js",
+    ".": "./index.js",
+    "./engine": "./lib/index.js",
+    "./client": "./client.js",
     "./persona": "./lib/persona.js",
     "./taxonomy": "./lib/taxonomy.js",
     "./config": "./lib/config.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "bin": {
     "life-ledger": "./bin/life-ledger.mjs"
   },
   "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
     "lib",
     "personas",
     "bin",
+    "locale",
     "docs",
+    "icon.svg",
     "README.md",
     "PRIVACY-REVIEW.md",
     "VERIFICATION.md",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test tests/classify-model.test.mjs tests/daybucket.test.mjs tests/extract-wiring.test.mjs tests/flags-seq.test.mjs tests/generation-cleanup.test.mjs tests/goals.test.mjs tests/hashjson.test.mjs tests/keycollide.test.mjs tests/memory.test.mjs tests/model-fallback.test.mjs tests/negzero.test.mjs tests/normalize-tail.test.mjs tests/perf.test.mjs tests/persona.test.mjs tests/profile.test.mjs tests/release-cache-key.test.mjs tests/rwkey-norm.test.mjs tests/stalecache-key.test.mjs tests/tasks.test.mjs tests/taxonomy.test.mjs tests/test-titles.test.mjs tests/valueseal.test.mjs tests/verdicts.test.mjs",
-    "check": "for f in lib/*.js bin/*.mjs; do node --check \"$f\" || exit 1; done"
+    "test": "node --test tests/classify-model.test.mjs tests/daybucket.test.mjs tests/extract-wiring.test.mjs tests/flags-seq.test.mjs tests/generation-cleanup.test.mjs tests/goals.test.mjs tests/hashjson.test.mjs tests/keycollide.test.mjs tests/memory.test.mjs tests/model-fallback.test.mjs tests/negzero.test.mjs tests/normalize-tail.test.mjs tests/perf.test.mjs tests/persona.test.mjs tests/plugin-layer.test.mjs tests/profile.test.mjs tests/release-cache-key.test.mjs tests/rwkey-norm.test.mjs tests/stalecache-key.test.mjs tests/tasks.test.mjs tests/taxonomy.test.mjs tests/test-titles.test.mjs tests/valueseal.test.mjs tests/verdicts.test.mjs",
+    "check": "for f in index.js client.js lib/*.js bin/*.mjs; do node --check \"$f\" || exit 1; done && node -e \"for (const f of ['locale/en.json','locale/zh.json','package.json']) JSON.parse(require('node:fs').readFileSync(f,'utf8'))\""
   },
   "keywords": [
     "ledger",
     "personal-data",
     "classification",
     "profile",
-    "persona"
+    "persona",
+    "deepseek-harness",
+    "dsh-plugin"
   ],
-  "private": false
+  "private": false,
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
 }

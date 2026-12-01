@@ -308,9 +308,9 @@ test('listAll 给全库倒序副本，不动入参', () => {
   assert.deepEqual(listAll([]), [])
 })
 
-test('DOMAIN_SPEC 声明：control_ledger_verdicts，per-record + 坏行备份跳过，一张 verdicts 表', () => {
+test('DOMAIN_SPEC 声明：life_ledger_verdicts，per-record + 坏行备份跳过，一张 verdicts 表', () => {
   assert.equal(DOMAIN_SPEC.name, DOMAIN_NAME)
-  assert.equal(DOMAIN_NAME, 'control_ledger_verdicts')
+  assert.equal(DOMAIN_NAME, 'life_ledger_verdicts')
   assert.match(DOMAIN_NAME, /^[a-z][a-z0-9_]*$/u, 'domain 名必须过 UNIT_NAME_RE')
   assert.equal(DOMAIN_SPEC.version, VERDICT_DOMAIN_VERSION)
   assert.equal(DOMAIN_SPEC.layout, 'per-record', '一条裁决一个文件')
@@ -318,13 +318,13 @@ test('DOMAIN_SPEC 声明：control_ledger_verdicts，per-record + 坏行备份�
   assert.deepEqual(Object.keys(DOMAIN_SPEC.tables), [TABLE_VERDICTS])
   assert.equal(typeof DOMAIN_SPEC.tables[TABLE_VERDICTS].valueSchema.parse, 'function')
   assert.equal(assertDomainSpec(DOMAIN_SPEC), null)
-  // 声明不变就意味着目录落在 ~/.dsh/storages/control_ledger_verdicts/verdicts/ 下。
+  // 声明不变就意味着目录落在 ~/.dsh/storages/life_ledger_verdicts/verdicts/ 下。
   assert.equal(DOMAIN_SPEC.tables[TABLE_VERDICTS].valueSchema, VERDICT_SCHEMA)
 })
 
 test('assertDomainSpec 拒收不合契约的声明', () => {
   assert.match(assertDomainSpec(null), /must be an object/u)
-  assert.match(assertDomainSpec({ name: 'control-ledger-verdicts', version: 1 }), /must match/u)
+  assert.match(assertDomainSpec({ name: 'life-ledger-verdicts', version: 1 }), /must match/u)
   assert.match(assertDomainSpec({ name: DOMAIN_NAME, version: 1.5 }), /non-negative integer/u)
   assert.match(assertDomainSpec({ name: DOMAIN_NAME, version: 1, layout: 'flat' }), /layout/u)
   assert.match(assertDomainSpec({ name: DOMAIN_NAME, version: 1, invalidRecords: 'ignore' }), /invalidRecords/u)

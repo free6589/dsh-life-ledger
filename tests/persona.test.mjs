@@ -77,7 +77,7 @@ test('the section follows the persona: heading, labels and quota wording', () =>
   assert.match(neutral, /^身份：/mu)
   assert.match(neutral, /^职责：/mu)
   assert.match(neutral, /^配额逻辑：/mu)
-  assert.match(neutral, /配额上限 1 次 \/ 7 天/u)
+  assert.match(neutral, /配额上限 4 次 \/ 30 天/u)
   assert.doesNotMatch(neutral, /狗是归属主人/u)
   assert.doesNotMatch(neutral, /释放权逻辑：/u)
 
@@ -86,17 +86,17 @@ test('the section follows the persona: heading, labels and quota wording', () =>
   assert.match(dom, /^## 归属台账（本会话已开启）/u)
   assert.match(dom, /^三权交出：/mu)
   assert.match(dom, /^释放权逻辑：/mu)
-  assert.match(dom, /释放上限 1 次 \/ 7 天/u)
+  assert.match(dom, /释放上限 4 次 \/ 30 天/u)
   assert.match(dom, /狗是归属主人/u)
 })
 
 test('the profile line uses the persona words for the quota state', () => {
   const empty = deriveProfile([], resolveConfig())
   const neutral = profileLines(empty).join('\n')
-  assert.match(neutral, /^- 配额：无配额记录 · 配额上限 7 天/mu)
+  assert.match(neutral, /^- 配额：无配额记录 · 配额上限 30 天/mu)
 
   const dom = profileLines(empty,{  terms: termsOf('ledger-dom') }).join('\n')
-  assert.match(dom, /^- 释放：无释放记录 · 释放上限 7 天/mu)
+  assert.match(dom, /^- 释放：无释放记录 · 释放上限 30 天/mu)
 })
 
 test('a persona preset resolves to itself and unknown ids fall back', () => {

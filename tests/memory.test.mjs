@@ -200,7 +200,7 @@ function rowsOf(table) {
 }
 
 test('the domain declares three tables, a per-record layout and backup-and-skip', () => {
-  assert.equal(DOMAIN_NAME, 'control_ledger_memory')
+  assert.equal(DOMAIN_NAME, 'life_ledger_memory')
   assert.equal(MEMORY_DOMAIN_VERSION, 1)
   assert.equal(assertDomainSpec(DOMAIN_SPEC), null, 'the declaration passes the shape check')
   assert.deepEqual(Object.keys(DOMAIN_SPEC.tables), [TABLE_FACTS, TABLE_PROFILE, TABLE_VERSIONS])
@@ -211,7 +211,7 @@ test('the domain declares three tables, a per-record layout and backup-and-skip'
 })
 
 test('the domain shape check rejects the mistakes the real facility rejects', () => {
-  assert.match(assertDomainSpec({ ...DOMAIN_SPEC, name: 'control-ledger-memory' }), /must match/u)
+  assert.match(assertDomainSpec({ ...DOMAIN_SPEC, name: 'life-ledger-memory' }), /must match/u)
   assert.match(assertDomainSpec({ ...DOMAIN_SPEC, version: -1 }), /non-negative integer/u)
   assert.match(assertDomainSpec({ ...DOMAIN_SPEC, version: 1.5 }), /non-negative integer/u)
   assert.match(assertDomainSpec({ ...DOMAIN_SPEC, layout: 'rows' }), /layout/u)
@@ -1100,7 +1100,7 @@ test('a second mount shares an already-open domain instead of degrading', async 
   const shared = await storage.storageDomain.open(DOMAIN_SPEC)
   const borrower = {
     async open() {
-      throw Object.assign(new Error('domain \'control_ledger_memory\' is already open'), { code: 'already-open' })
+      throw Object.assign(new Error('domain \'life_ledger_memory\' is already open'), { code: 'already-open' })
     },
     get: name => (name === DOMAIN_NAME ? shared : undefined),
   }
@@ -1120,7 +1120,7 @@ test('a borrower reports honestly once the owner closes the shared domain', asyn
   const shared = await storage.storageDomain.open(DOMAIN_SPEC)
   const borrowerFacility = {
     async open() {
-      throw Object.assign(new Error('domain \'control_ledger_memory\' is already open'), { code: 'already-open' })
+      throw Object.assign(new Error('domain \'life_ledger_memory\' is already open'), { code: 'already-open' })
     },
     // The real facility forgets a domain as soon as it closes, so `get` stops
     // returning the dead handle; the borrower must notice.
