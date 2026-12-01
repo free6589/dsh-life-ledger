@@ -11,7 +11,7 @@
 
 公开版第一版可跑：`npm test` 0 fail，`npm run check` 通过，从零安装（`npm pack` → 装 tgz）
 能拿到命令行与库入口，persona 默认中性秘书、`ledger-dom` 为可选预设，仓库里没有原私有仓的
-真实路径、会话原文或密钥。远端已配好，未推送。
+真实路径、会话原文或密钥。远端已配好；实际推送与远端核验见第 22 节。
 
 ## 1. 测试
 
@@ -104,11 +104,11 @@ origin  https://github.com/free6589/life-ledger (push)
 ```
 
 `life-ledger/` 是独立 git 仓库（有自己的 `.git`），不进入外层私有仓的提交；
-外层 `git status` 只会看到 `?? life-ledger/` 这一条。**未推送**。
+外层 `git status` 只会看到 `?? life-ledger/` 这一条。当轮未推送，推送记录见第 22 节。
 
 ## 7. 未做与限制
 
-- **没推远端。**按任务要求，配置好 origin 即可，push 需要用户确认。
+- **第一版当轮没推远端。**按任务要求只配了 origin；实际推送在 2026-12-02，见第 22 节。
 - **第一版不含 DSH 宿主适配层。**第二版补上了，见下。
 - **6 条 skip。**缺的是模型抽取后端，不是被压成静默通过。
 
@@ -267,15 +267,15 @@ $ git status --short
 （空）
 ```
 
-单 commit 落在 `master`（这个仓只有一条主线，见 `git log -1`）。**未推送**：任务没有给
-push 指令，push 要用户明确说。
+单 commit 落在 `master`（这个仓只有一条主线，见 `git log -1`）。当轮未推送：任务没有给
+push 指令。推送在 2026-12-02 补做，见第 22 节。
 
 外层私有仓这边：`life-ledger/` 是独立仓库，第二版的全部改动都在它内部，
 外层 tracked 文件一个没动（`git status --short` 里仍然只有 `?? life-ledger/` 那一条未跟踪项）。
 
 ## 15. 未做与限制
 
-- **没推远端。**等用户明确指令。
+- **第二版当轮没推远端。**推送在 2026-12-02 补做，见第 22 节。
 - **没在活 profile 上装插件。**见第 12 节最后一段：清单形状验证过了，宿主里真挂一次没做。
 - **插件层没有界面级测试。**`client.js` 是浏览器 bundle，公开版没有前端测试基建，只做了
   `node --check` 与静态断言（注册 id、语言服务、`ctx.configForms`）；面板渲染没验过。
@@ -407,8 +407,35 @@ secretary true [] 1.7.1
 
 ## 21. 未做与限制
 
-- **没推远端。**等指令。
+- **隔离验证当轮没推远端。**推送在 2026-12-02 补做，见第 22 节。
 - **没在用户的活 profile 上装。**隔离是这次的目的，主实例全程未重启。
 - **远端备份与卸载重装没验。**
 - **模型回复路径没在真机跑到**（assistant 侧分类、`life_ledger` 工具调用），原因见第 19 节。
 - 隔离 home 留着可复查：`/home/<user>/.dsh-verify-life-ledger`；临时 web 实例验完就停了。
+
+# 公开推送
+
+日期 2026-12-02。推送前先补了一遍去敏：本文件里的本机绝对路径写成 `/home/<user>/...`，私网
+地址写成 `127.0.0.1`，私有 facts 的会话 id 前缀换成 `session-<id>…`；正文事实未改。
+
+```
+$ git push -u origin master
+To https://github.com/free6589/life-ledger
+ * [new branch]      master -> master
+branch 'master' set up to track 'origin/master'.
+
+$ git rev-parse HEAD
+50be1fc…（去敏补漏那个 commit，本节所在的提交紧随其后）
+
+$ git ls-remote origin
+50be1fc…	HEAD
+50be1fc…	refs/heads/master
+```
+
+远端首次拿到的是空仓（`gh api .../git/refs` 返回 409 Git Repository is empty），推送后
+`default_branch` 为 `master`、可见性 public。从远端重新 clone 一份核对：60 个受版本控制的
+文件，`README.md`、`LICENSE`、`lib/`（16 项）、`personas/`（2 个预设）、`docs/`（`METHOD.md`
+与 `verify-isolated/` 三张截图）都在；对这份 clone 再跑一遍私有路径、私网地址、会话 id、
+密钥形状的检索，除文档里本来就写着的占位示例外 0 命中。
+
+主 profile、私有 facts 库与外层私有仓的 tracked 文件全程没动。
