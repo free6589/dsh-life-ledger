@@ -282,3 +282,133 @@ push 指令，push 要用户明确说。
 - **6 条 skip 仍是模型抽取层**，与第一版相同。
 - **主从框架仍在仓库里**（`personas/ledger-dom.json`，可选预设），这是设计：persona 换注入
   文本，不换数据模型；默认预设是中性秘书。
+
+> 2026-12-02 已在隔离 `DSH_HOME` 里补做真机挂载，见第三版（第 16–21 节）。
+
+# 第三版：隔离 profile 真机验证
+
+日期 2026-12-02。环境：DSH 0.2.2-rc.5，Node v26.8.1，pnpm 12.4.2，Linux。
+
+## 结论
+
+装进一个独立的 `DSH_HOME`，跑通了真机三段：挂载、开关、落库。挂载是 `dump-config` 里有行、
+插件页有卡片、设置页五张卡能打开；开关是会话头部按一下，日志里落下 `/life-ledger on` 的
+command/run + command/done；落库是一条称重报备入库为 `weight/weigh`，画像 counts 随之更新。
+persona 默认仍是秘书。主 profile 与私有数据没有改动，远端未推。
+
+## 16. 环境与隔离
+
+```
+$ DSH_HOME=/home/<user>/.dsh-verify-life-ledger dsh plugin --profile web add link:/home/<user>/<private-path>/control-ledger/life-ledger
+dsh: initialized profile web at /home/<user>/.dsh-verify-life-ledger/profiles/web
+Already up to date
+
+dependencies:
++ life-ledger link:../../../<private-path>/control-ledger/life-ledger
+
+Done in 1.2s using pnpm v12.4.2
+```
+
+新 home 是空的，`profiles/web` 由 `dsh plugin add` 按 shipped web 模板初始化，只多一条
+`life-ledger` 依赖。
+
+主实例在验证期间一直活着：
+
+```
+$ ps -p 2093240 -o pid=,etime=,cmd=
+2093240 05:42:16 …/bin/node /home/<user>/.local/bin/dsh web --host 127.0.0.1 --port 3080 --no-open
+
+$ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3080/
+401                      # token 栅栏照旧，服务在
+
+$ stat -c '%y %n' ~/.dsh/profiles/web/cordis.patch.yml ~/.dsh/profiles/web/package.json
+2026-12-01 22:25:19 ~/.dsh/profiles/web/cordis.patch.yml
+2026-12-01 22:08:51 ~/.dsh/profiles/web/package.json
+```
+
+私有 facts 目录里最新的几行属于 `session-<id>…`（主 profile 里正在跑的那场对话），时间
+01:08–01:11，早于本次第一次动隔离 home 的 01:13；没有一行指向隔离 home 里的会话。
+
+## 17. 挂载
+
+bundle patch 在 `dump-config` 里展开成两行：
+
+```
+$ DSH_HOME=/home/<user>/.dsh-verify-life-ledger dsh --profile web --dump-config | grep -A6 '^# == life-ledger'
+# == life-ledger
+- id: life-ledger
+  name: life-ledger
+  config: {}
+- id: preset-life-ledger
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    id: life-ledger
+```
+
+插件页「已安装插件」列着「生活台账」，说明文字完整（截图 `docs/verify-isolated/plugins-list.png`）。
+会话头部出现 `Life ledger` 开关（`role="switch"`、`aria-checked="false"`、`title="Life ledger off
+(default): no framework, no records, no query tool…"`），侧边栏出现「账桌」入口——客户端注册的
+三个槽位都挂住了。
+
+## 18. 设置页
+
+设置 → 生活台账，五张卡都在：运行状态（只读）、跨会话库（写库开关勾选、自动开目录空列表）、
+远端备份（默认关闭，地址 http://127.0.0.1:8000，sealed）、账桌面板、完整规则书指针；高级折叠区
+收着分类关键词与框架六段。值来自 `ctx.configForms`。语言切到中文后，导航从 Life ledger 变成
+生活台账，整页文案跟着换（截图 `docs/verify-isolated/settings-zh.png`），说明 locale 字典两份都
+解析得动、切换时重新绑定了命名空间。
+
+## 19. 开关与落库
+
+会话里按头部开关，状态翻转：
+
+```
+aria-checked: false -> true
+data-life-ledger-toggle: off -> on
+title: Life ledger on: the framework is injected, messages are recorded, and the query tool is available…
+```
+
+日志里落下一对命令事件：
+
+```
+command/run  {"commandId":"cmd-be360911-1","name":"life-ledger","args":" on","source":{"kind":"user"}}
+command/done {"commandId":"cmd-be360911-1","kind":"success","text":"生活台账已开启：设定摘要会注入本会话，消息开始进入台账，跨会话累计开始入库，life_ledger 可查。"}
+```
+
+开启后的那一轮系统提示里出现注入段，开头是「## 生活台账（本会话已开启）」，身份行是「你是这台
+生活台账的秘书……」。默认 persona 取的是 `secretary`。
+
+发一条测试报备「早上称重 70.3 公斤。」，turn 结束后入库：
+
+```
+$ cat storages/life_ledger_memory/facts/session-<id>-…_26.json
+{ "category": "weight", "subtype": "weigh", "role": "user",
+  "fields": { "valueKg": 70.3, "phase": "morning" },
+  "summary": "早上称重 70.3 公斤。", "frameworkVersion": "1.7.1" }
+
+$ cat storages/life_ledger_memory/profile/current.json
+counts: { "facts": 2, "sessions": 1, "weightSamples": 2, … }
+weight: { "latestKg": 70.3, "avg7d": 70.4, "trendKg": -0.2, "samples": 2 }
+```
+
+先发的那条「今天体重 70.5 公斤。」也被这次入库一并带上：开关打开后重折整条日志，键幂等，不会
+重复入库。
+
+模型层要说清楚：隔离 home 没配任何凭证，两轮 turn 都以 `MISSING_CREDENTIAL` 结束。`turn/end`
+照常触发，记账与入库照常发生。这一轮真机验的是挂载、开关、注入与落库；assistant 回复的分类
+路径仍只有单元测试覆盖。
+
+## 20. 默认值
+
+```
+$ node -e "import('./lib/config.js').then(m=>{const c=m.resolveConfig({});console.log(c.persona, c.memory, JSON.stringify(c.autoOnDirs), c.frameworkVersion)})"
+secretary true [] 1.7.1
+```
+
+## 21. 未做与限制
+
+- **没推远端。**等指令。
+- **没在用户的活 profile 上装。**隔离是这次的目的，主实例全程未重启。
+- **远端备份与卸载重装没验。**
+- **模型回复路径没在真机跑到**（assistant 侧分类、`life_ledger` 工具调用），原因见第 19 节。
+- 隔离 home 留着可复查：`/home/<user>/.dsh-verify-life-ledger`；临时 web 实例验完就停了。
