@@ -29,7 +29,7 @@
 | `.serena/` | 不搬 | 编辑器状态，含本机索引 |
 | `.verify-22e/` | 不搬 | 验证快照副本，内含 index.js / docs 的私有版本 |
 | `weather-globe/` | 不搬 | 与本项目无关的另一个项目目录 |
-| `人物档案/` | 不搬 | 虚构人物创作稿（个人创作，与工具无关），与工具无关的个人创作 |
+| `人物档案/` | 不搬 | 虚构人物创作稿，与这个工具无关 |
 
 ## `lib/`（14 个文件）
 
@@ -97,7 +97,13 @@
 
 ## 去敏后复查
 
-- 对 `lib bin tests personas docs` 与 README 跑私有目录名、私有项目名、真实角色名的检索 → 无命中。
-- 对真实会话 id 前缀与人物档案角色名做检索 → 无命中（`tests/memory.test.mjs` 里一处改为占位 id）。
+- 对 `lib bin tests personas docs` 与 README 跑私有绝对路径、私有会话目录名、私有项目名、
+  人物档案角色名的检索 → 0 命中（清单里这些写成 `/home/<user>/...`、`~/.dsh/...` 占位）。
+- 会话 id：`tests/memory.test.mjs` 用占位值；`tests/profile.test.mjs` 早先那条用例注释点过真实库
+  的会话 id 与 seq、并逐字引用过报备原文，已改成自造的假设句、普通 seq，注释不再指向任何真实
+  记录（见 `VERIFICATION.md` 第 5 节）。同一条假设句在 `lib/taxonomy.js`、`tests/taxonomy.test.mjs`
+  里的举例也换成了自造句子；`lib/profile.js` 注释里那处真实放行日期换成了 `〈日期〉` 占位。
 - 无 `sk-*` / `ghp_*` / `BEGIN PRIVATE KEY` / 手机号 / 邮箱命中。
+- 配置默认值（作息 06:30 / 23:00、体重目标 65kg ±0.5、配额 1 次 / 7 天）是 `lib/config.js` 的代码
+  默认值，写死成"能跑起来的例子"，不是从台账里导出的数据；改它们不影响任何已存记录。
 - 测试里唯一的临时目录来自 `node:os` 的 `tmpdir()`，用例结束即删。

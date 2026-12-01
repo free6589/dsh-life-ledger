@@ -409,7 +409,7 @@ test('generic words no longer steal a release or weight verdict', () => {
   // 复盘（Bug2 三实证）：一句话里的通用词被二级词表当成了域内关键词。
   // -「今天挂电话最多的一类人」里的 `最多` 曾是 release/limit → 上限周期。
   // -「我要疯掉了」里的 `掉了` 曾是 weight/trend → 趋势变化。
-  // -「我如果偷偷释放了怎么办」里的 `释放了` 曾是 release/approved → 真实放行。
+  // -「要是我擅自释放了怎么办」里的 `释放了` 曾是 release/approved → 真实放行。
   assert.equal(subtypeOf('release', '把今天挂你电话最多的那一类人说出三条'), 'general')
   assert.equal(categoryFromSubtypes('把今天挂你电话最多的那一类人说出三条'), null)
   assert.equal(classifyTo('把今天挂你电话最多的那一类人说出三条').category, 'other')
@@ -420,11 +420,11 @@ test('generic words no longer steal a release or weight verdict', () => {
   assert.equal(classifyTo('我要疯掉了 还有多久才能解脱啊').category, 'other')
   assert.equal(classifyTo('我要疯掉了 还有多久才能解脱啊').subtype, 'unrelated')
 
-  assert.equal(subtypeOf('release', '我如果偷偷释放了怎么办'), 'general')
-  const hypothetical = fieldsOf('release', '我如果偷偷释放了怎么办')
+  assert.equal(subtypeOf('release', '要是我擅自释放了怎么办'), 'general')
+  const hypothetical = fieldsOf('release', '要是我擅自释放了怎么办')
   assert.equal(hypothetical.eventType, undefined, 'a hypothetical is not an actual release')
   assert.equal(hypothetical.approvedBy, undefined, 'no approver on a hypothetical')
-  assert.equal(classifyTo('我如果偷偷释放了怎么办').subtype, 'general')
+  assert.equal(classifyTo('要是我擅自释放了怎么办').subtype, 'general')
 })
 
 test('release limit and weight trend still fire in their own context', () => {

@@ -97,15 +97,30 @@ $ life-ledger section --persona ledger-dom | head -3
 
 ## 5. 隐私复查
 
-```
-$ grep -rn "/home/<user>\|<private-path>\|<private-repo>\|<private-name>\|<id>" \
-    lib bin tests personas docs README.md PRIVACY-REVIEW.md
-（无命中）
-```
+复查方式是关键词检索，检索式本身留在私有侧，不进这个仓库——本文件只记结论与命中数。
+检索面：`lib/ bin/ tests/ personas/ docs/` 与 `README.md`、`PRIVACY-REVIEW.md`、本文件。
 
-无 `sk-*`、`ghp_*`、`BEGIN PRIVATE KEY`、手机号、邮箱命中。原私有仓的真实报备会话
-（`scripts/imports/*.json`）、人物档案、`.caddy-*.json`、`.verify-22e/` 都没有搬进来，
-逐条结论见 `PRIVACY-REVIEW.md`。`tests/memory.test.mjs` 里一处真实 session id 前缀改成了占位。
+| 检索项 | 结果 |
+| --- | --- |
+| 私有仓绝对路径（家目录名 + 项目目录名） | 0 命中（`PRIVACY-REVIEW.md` 里一律写成 `/home/<user>/...`） |
+| 私有会话存储目录名、会话 id 前缀 | 0 命中 |
+| 人物档案里的角色名 | 0 命中 |
+| `sk-*` / `ghp_*` / `BEGIN PRIVATE KEY` | 0 命中 |
+| 手机号、邮箱 | 0 命中 |
+
+第二轮复查（第一次复查后补的）修掉了两处残留，都属"文档与测试注释把私有标识符抄了进去"：
+
+- `tests/profile.test.mjs` 的用例注释原本点出真实库里的会话 id 与 seq，并逐字引用那条报备
+  原文。已改成不指向任何真实记录的写法：注释只说"旧口径下判成 approved 的假设句"，用例
+  数据换成自造的假设句（`要是我擅自释放了怎么办`），seq 用普通序号。回归断言本身没有放松。
+- 本文件第 5 节原本把含私有路径、角色名、会话 id 的检索式原样贴出来——那等于把要挡的东西
+  写成正文。已改成只记结论。
+
+`lib/taxonomy.js`、`tests/taxonomy.test.mjs`、`lib/profile.js` 里对同一类假设句的举例也一并
+换成了自造句子，`lib/profile.js` 注释里那处真实放行日期改成了 `〈日期〉` 占位。
+
+原私有仓的真实报备会话（`scripts/imports/*.json`）、人物档案、`.caddy-*.json`、`.verify-22e/`
+都没有搬进来，逐条结论见 `PRIVACY-REVIEW.md`。`tests/memory.test.mjs` 里的会话 id 是占位值。
 
 ## 6. 仓库与远端
 

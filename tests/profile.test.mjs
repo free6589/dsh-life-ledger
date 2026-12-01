@@ -186,14 +186,14 @@ test('release: a mixed feed yields one clean, non-contradictory release line (Bu
 })
 
 test('release: a hypothetical sentence never counts as a release (read-side gate)', () => {
-  // 库里还躺着旧口径下判成 approved 的假设句（如 session-<id> seq 223「我如果偷偷
-  // 释放了怎么办」），按"旧记录不重写"原则原样保留。画像重算的读侧闸门必须把它排除：
-  // 它从未放行，不能念成「已发放 · 最近发放 …」。
+  // 旧口径下判成 approved 的历史记录里可能躺着假设句，按"旧记录不重写"原则 summary
+  // 仍是那句设想。画像重算的读侧闸门必须把它排除：它从未放行，不能念成
+  // 「已发放 · 最近发放 …」。
   const hypothetical = deriveProfile([
     fact({
       time: day(3), category: 'release', subtype: 'approved',
       fields: { eventType: 'approved', approvedBy: 'self' },
-      summary: '我如果偷偷释放了怎么办', seq: 223,
+      summary: '要是我擅自释放了怎么办', seq: 2,
     }),
   ], config, day(4))
   assert.equal(hypothetical.release.state, 'none', 'a hypothetical is not a release')
@@ -221,11 +221,11 @@ test('release: mixed hypothetical + real release counts only the real one', () =
     fact({
       time: day(2), category: 'release', subtype: 'approved',
       fields: { eventType: 'approved', approvedBy: 'self' },
-      summary: '我如果偷偷释放了怎么办', seq: 223,
+      summary: '要是我擅自释放了怎么办', seq: 2,
     }),
     fact({
       time: day(5), category: 'release', subtype: 'approved',
-      fields: { eventType: 'approved' }, summary: '批准释放', seq: 224,
+      fields: { eventType: 'approved' }, summary: '批准释放', seq: 3,
     }),
   ], config, day(6))
   assert.equal(mixed.release.state, 'released', 'the real approval is the state source')
