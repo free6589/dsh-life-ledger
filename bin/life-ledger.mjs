@@ -1,0 +1,90 @@
+#!/usr/bin/env node
+/**
+ * life-ledger CLI — a thin shell over the pure engine.
+ *
+ *   life-ledger classify "<text>" [--persona id]
+ *   life-ledger profile [--persona id]      (records as a JSON array on stdin)
+ *   life-ledger section [--persona id]
+ *   life-ledger personas
+ *
+ * No storage, no network: classify a line, derive a profile from records you
+ * pipe in, or print the injected section for a persona.
+ */
+
+import{  readFileSync } from 'node:fs'
+import{  classifyRecordText } from '../lib/fold.js'
+import{  deriveProfile, profileLines } from '../lib/profile.js'
+import{  renderSection } from '../lib/section.js'
+import{  resolveConfig } from '../lib/config.js'
+import{  PERSONAS, PERSONA_IDS } from '../lib/persona.js'
+
+function usage() {
+  return [
+    'life-ledger — a personal life ledger (pure engine CLI)',
+    '',
+    'Usage:',
+    '  life-ledger classify "<text>" [--persona id]   classify one message to JSON',
+    '  life-ledger profile [--persona id]             derive a profile from JSON records on stdin',
+    '  life-ledger section [--persona id]             print the injected section for an empty ledger',
+    '  life-ledger personas                           list persona presets',
+    '',
+    'Persona ids: ' + PERSONA_IDS.join(', '),
+  ].join('\n')
+}
+
+function argOf(argv, name) {
+  const at = argv.indexOf(name)
+  return at >= 0 ? argv[at + 1] : undefined
+}
+
+function configFor(argv) {
+  const persona = argOf(argv, '--persona')
+  const opts = persona === undefined ? {} :{  persona }
+  return resolveConfig(opts)
+}
+
+function readStdin() {
+  try {
+    return readFileSync(0, 'utf8')
+  } catch {
+    return ''
+  }
+}
+
+function main(argv) {
+  const command = argv[0]
+  if (command === undefined || command === '--help' || command === '-h' || command === 'help') {
+    return usage()
+  }
+  if (command === 'personas') {
+    return PERSONA_IDS.map(id => {
+      const preset = PERSONAS[id]
+      return id + '\t' + preset.name + '\t' + (id === PERSONA_IDS[0] ? '(default)' : preset.description)
+    }).join('\n')
+  }
+  const config = configFor(argv)
+  if (command === 'classify') {
+    const text = argv[1]
+    if (text === undefined || text.startsWith('--')) {
+      throw new Error('classify needs a text argument: life-ledger classify "<text>"')
+    }
+    return JSON.stringify(classifyRecordText(text, config), null, 2)
+  }
+  if (command === 'section') {
+    return renderSection(config,{  active: true, records: [] })
+  }
+  if (command === 'profile') {
+    const raw = readStdin().trim()
+    const records = raw === '' ? [] : JSON.parse(raw)
+    if (!Array.isArray(records)) throw new Error('profile expects a JSON array of records on stdin')
+    return profileLines(deriveProfile(records, config)).join('\n')
+  }
+  throw new Error('unknown command: ' + command + '\n\n' + usage())
+}
+
+try {
+  process.stdout.write(main(process.argv.slice(2)) + '\n')
+} catch (error) {
+  process.stderr.write('life-ledger: ' + (error instanceof Error ? error.message : String(error)) + '\n')
+  process.exit(1)
+}
