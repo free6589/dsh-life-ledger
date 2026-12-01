@@ -415,27 +415,73 @@ secretary true [] 1.7.1
 
 # 公开推送
 
-日期 2026-12-02。推送前先补了一遍去敏：本文件里的本机绝对路径写成 `/home/<user>/...`，私网
-地址写成 `127.0.0.1`，私有 facts 的会话 id 前缀换成 `session-<id>…`；正文事实未改。
+日期 2026-12-02。推之前先补了一遍去敏：本文件里的本机绝对路径写成 `/home/<user>/...`，私网
+地址写成 `127.0.0.1`，私有 facts 的会话 id 前缀换成 `session-<id>…`；正文事实未改。首推回执：
 
 ```
 $ git push -u origin master
 To https://github.com/free6589/life-ledger
  * [new branch]      master -> master
 branch 'master' set up to track 'origin/master'.
-
-$ git rev-parse HEAD
-50be1fc…（去敏补漏那个 commit，本节所在的提交紧随其后）
-
-$ git ls-remote origin
-50be1fc…	HEAD
-50be1fc…	refs/heads/master
 ```
 
-远端首次拿到的是空仓（`gh api .../git/refs` 返回 409 Git Repository is empty），推送后
-`default_branch` 为 `master`、可见性 public。从远端重新 clone 一份核对：60 个受版本控制的
-文件，`README.md`、`LICENSE`、`lib/`（16 项）、`personas/`（2 个预设）、`docs/`（`METHOD.md`
-与 `verify-isolated/` 三张截图）都在；对这份 clone 再跑一遍私有路径、私网地址、会话 id、
-密钥形状的检索，除文档里本来就写着的占位示例外 0 命中。
+远端当时是空仓（`gh api .../git/refs` 返回 409 Git Repository is empty），推完 `default_branch`
+为 `master`、可见性 public。
+
+## 历史去敏
+
+首推之后复查发现：正文干净了，历史没有。重写前有两个 commit 的验证文档还带着本机绝对路径、
+私网地址、两段真实会话 id，另有一条检索式点名了私有人物名与会话 id 前缀。公开仓 clone 下来
+`git log -p` 就能翻到，这不算干净。
+
+于是把 master 的六个 commit 全部重写（`git filter-branch --tree-filter`），逐条等义替换：
+
+| 原内容 | 换成 |
+| --- | --- |
+| 本机绝对路径 | `/home/<user>/...` |
+| 两个私网 IP | `127.0.0.1` |
+| 外层私有仓目录名、私有仓名 | `<private-path>`、`<private-repo>` |
+| 私有人物名 | `<private-name>` |
+| 独立会话 id 前缀一处、`session-` 开头的会话 id 三处 | `<id>`、`session-<id>` |
+
+`PRIVACY-REVIEW.md` 里「把某个内网示例地址换成 `http://127.0.0.1:8000`」那一行要特殊处理：照字面
+替换会变成「把 127.0.0.1 换成 127.0.0.1」，于是改成「内网地址换成 `http://127.0.0.1:8000`」，
+说法保留、原值不留。
+
+重写后的链（作者、日期、提交说明不变，树只动了上面这几行；本节所在的提交接在 00226c3 之后）：
+
+```
+9141153 feat: life-ledger 公开版第一版
+8f1eba5 fix: 去敏复查补漏，测试注释与验证文档不再带私有标识
+dca1937 feat: 第二版——中性默认值、全量更名与 DSH 插件层
+96b2c19 docs: 隔离 profile 真机验证（挂载/设置页/开关/落库）
+3bdfe40 docs: 去敏补漏——验证文档的本机绝对路径、私网地址与会话 id 换成占位
+00226c3 docs: 记录公开推送与远端核验结果
+```
+
+旧头 `9c39e60` 那六个原始 commit 只留在本机（`backup/pre-scrub` 分支与
+`/tmp/life-ledger-prescrub.bundle`），没有推。改写的是已经公开的历史，所以用带租约的强推：
+
+```
+$ git push --force-with-lease=master:9c39e60… origin master
+To https://github.com/free6589/life-ledger
+ + 9c39e60...00226c3 master -> master (forced update)
+```
+
+## 远端核验
+
+```
+$ gh api repos/free6589/life-ledger --jq '{visibility,default_branch}'
+{"default_branch":"master","visibility":"public"}
+```
+
+`git ls-remote origin` 的两行（`HEAD` 与 `refs/heads/master`）都指向本节所在的提交，与本地
+`git rev-parse HEAD` 逐字节一致。
+
+从远端重新 clone 一份核对：60 个受版本控制的文件，`README.md`、`LICENSE`、`lib/`（16 项）、
+`personas/`（2 个预设）、`docs/`（`METHOD.md` 与 `verify-isolated/` 三张截图）都在。对这份
+clone 的全部历史（`git grep` 跑遍 `git rev-list --all`）扫私有路径、私网地址、私有人物名、
+真实会话 id、密钥形状：0 命中。通用模式 `session-[0-9a-f]{8}` 只命中 `tests/memory.test.mjs`
+里的假占位与本节的引用，`sk-*`／`ghp_*`／`PRIVATE KEY` 只命中几处描述检索式本身的文字。
 
 主 profile、私有 facts 库与外层私有仓的 tracked 文件全程没动。
