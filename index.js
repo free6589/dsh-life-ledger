@@ -48,6 +48,9 @@ import { createMemoryBridge } from './lib/memory.js'
 import { createProfileMemo, profileLines } from './lib/profile.js'
 import { renderSection } from './lib/section.js'
 import { CASE_TYPES, CASE_TYPE_LABELS, createVerdictStore } from './lib/verdicts.js'
+import { activeCognitions, deriveCognitions, renderCognitionBlock } from './lib/cognition.js'
+import { discoverCandidates, renderActionBlock } from './lib/action.js'
+import { findConflicts } from './lib/facts.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
 
@@ -1495,6 +1498,58 @@ export async function apply(ctx, rawConfig) {
    * 折叠落新记录时 `apply` 会换一个新数组，缓存随之失效。库里有事实时用库里的快照，
    * 两者互不覆盖。
    */
+  /**
+   * 认知块：从跨会话事实现算，只带当前有效的那些。
+   *
+   * 现算而不是存盘，是因为认知是**事实的函数**——事实一变（修正、删除、新增），
+   * 认知就该跟着变。存盘只会带来"认知说 A、事实说 B"这种两个人各说一套的局面。
+   *
+   * 算不出来（库不可用、没有事实）就返回空串：注入段少一块，好过念一条错的。
+   *
+   * @param {object} snapshot - 一份配置快照（分类表随它归一）。
+   * @returns {string}
+   */
+  const cognitionTextOf = (snapshot) => {
+    let facts
+    try {
+      facts = memory.factsSnapshot()
+    } catch (cause) {
+      ctx.logger.warn('life-ledger: 认知块这一轮算不出来（%s）', cause instanceof Error ? cause.message : String(cause))
+      return ''
+    }
+    if (!Array.isArray(facts) || facts.length === 0) return ''
+    try {
+      const conflicts = findConflicts(facts)
+      const items = deriveCognitions(facts, { now: new Date(), conflicts })
+      const live = activeCognitions(items, { now: new Date() })
+      return renderCognitionBlock(live)
+    } catch (cause) {
+      ctx.logger.warn('life-ledger: 认知块这一轮渲染失败（%s）', cause instanceof Error ? cause.message : String(cause))
+      return ''
+    }
+  }
+  /**
+   * 行动块：把"该做什么"摆出来，**只建议不执行**。
+   *
+   * 候选一律 L1（分析建议）；真要动手得走 `authorize()`，而那一步不在这里。
+   *
+   * @param {object[]} tasks - 差事本全量。
+   * @returns {string}
+   */
+  const actionTextOf = (tasks) => {
+    try {
+      const facts = memory.factsSnapshot()
+      const conflicts = Array.isArray(facts) && facts.length > 0 ? findConflicts(facts) : []
+      const items = Array.isArray(facts) && facts.length > 0
+        ? activeCognitions(deriveCognitions(facts, { now: new Date(), conflicts }), { now: new Date() })
+        : []
+      return renderActionBlock(discoverCandidates({ cognitions: items, tasks, now: new Date() }))
+    } catch (cause) {
+      ctx.logger.warn('life-ledger: 行动块这一轮算不出来（%s）', cause instanceof Error ? cause.message : String(cause))
+      return ''
+    }
+  }
+
   const profileOf = createProfileMemo()
   /** 同上，但口径取调用方给的那份快照：一次调用里不再重读 `config`。 */
   const profileForOn = (snapshot, state) => {
@@ -1537,6 +1592,11 @@ export async function apply(ctx, rawConfig) {
         // 记，昨天的饮食、上周的体重仍然要被念出来，否则模型会把「这个会话没有」
         // 当成「账上没有」。分组与截断在 `snapshotGroups` 里（每类 20 条硬上限）。
         snapshotGroups: snapshotGroups(memory.factsSnapshot(), config.snapshot()),
+        // 认知块：从跨会话事实里现算，只带**当前有效**的那些（过期的、被用户驳回的
+        // 都不进来）。算不出来就省略——注入段少一块好过念一条错的。
+        cognitionBlock: cognitionTextOf(config.snapshot()),
+        // 行动块：只摆建议，不执行。它读的是同一批认知与差事本，所以两块口径一致。
+        actionBlock: actionTextOf(mirror.tasks),
       })
       // 期三：差事摘要与先例接在框架正文后面。框架说"你是谁"，这两块说"你现在欠
       // 什么、以前怎么判"。开关关着时整段都是空的（上面已经 return），所以它们跟着
