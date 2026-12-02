@@ -23,6 +23,33 @@
 数据层（`lib/tasks.js`、`lib/goals.js`、`lib/verdicts.js`、`lib/memory.js`、`lib/remote.js`）
 也在仓库里，都是自带依赖的纯模块，可单独用。
 
+## 数字大脑能力（P1–P4）
+
+从"台账"往"数字大脑"走了一层。四个引擎，各有独立模块与测试：
+
+| 引擎 | 模块 | 做什么 |
+| --- | --- | --- |
+| 记忆 | `lib/memory.js` + `lib/facts.js` | 事实模型 v2：来源、可信度、生命周期、修正历史、墓碑删除、导出 |
+| 认知 | `lib/cognition.js` | 从事实派生判断，每条回指证据 id，分推断与假设两档 |
+| 规划 | `lib/tasks.js` + `lib/goals.js` | 差事有依赖与阻塞；目标本接线（只读工具 `life_ledger_goal`） |
+| 行动 | `lib/action.js` | L0–L4 分级授权、幂等、执行审计、主动发现（只建议） |
+
+### 三条硬规矩
+
+1. **推断不是事实。** 事实分五类认识论：`stated` / `reported` / `extracted`（证据）
+   与 `inferred` / `hypothesis`（解释）。解释升格为证据只有一条路——用户确认
+   （`canEscalate(..., {by: 'user'})`），系统自己做不到。
+2. **推断能回指证据。** 认知引擎产出 `evidence: [事实 id]`，为空一律不产出。
+3. **不可逆的事每次都问。** L4（删除、数据外发、财务决定）不认历史批准、不认配置
+   放开，每次都要当场批准。
+
+### 用户对自己的数据有什么权利
+
+- 改：`governFact(op: 'revise')`，旧值进 `revisions` 历史
+- 确认：`governFact(op: 'confirm')`，可顺带把假设升格
+- 删：`governFact(op: 'forget')`，墓碑软删（检索不可见、审计可见）
+- 拿：`exportFacts()`，按会话/分类/时间/认识论过滤，深拷贝独立副本
+
 ## 第二版包含什么
 
 | 有 | 说明 |
