@@ -1561,6 +1561,62 @@ export async function apply(ctx, rawConfig) {
     }
   }
 
+  /**
+   * 账桌的"大脑"那一段：认知、目标、行动各念一块，只读。
+   *
+   * 与注入段用同一批派生函数，所以用户看到的和模型看到的是一回事——不会出现
+   * "模型以为我体重在降、面板上写着持平"这种两套说法。
+   *
+   * @returns {string} 三段拼接；都没有时返回空串。
+   */
+  const brainText = () => {
+    const blocks = []
+    // 认知：现算，只念有效的那些。
+    try {
+      const facts = memory.factsSnapshot()
+      if (Array.isArray(facts) && facts.length > 0) {
+        const items = activeCognitions(
+          deriveCognitions(facts, { now: new Date(), conflicts: findConflicts(facts) }),
+          { now: new Date() },
+        )
+        const text = renderCognitionBlock(items, { limit: 8 })
+        if (text !== '') blocks.push(text)
+      }
+    } catch (cause) {
+      blocks.push(`## 认知\n这一眼算不出来（${cause instanceof Error ? cause.message : String(cause)}）。`)
+    }
+    // 目标：树 + 进度。读不出来就说读不出来，不假装没有。
+    try {
+      const tree = goals.tree()
+      if (Array.isArray(tree) && tree.length > 0) {
+        const lines = ['## 目标（只读）']
+        for (const goal of tree.slice(0, 10)) {
+          const depth = Number.isInteger(goal.depth) ? '  '.repeat(goal.depth) : ''
+          const mark = goal.status === 'active' ? '在走' : goal.status === 'achieved' ? '已达' : '已弃'
+          lines.push(`${depth}- [${mark}] ${goal.title}`)
+        }
+        blocks.push(lines.join('\n'))
+      }
+    } catch {
+      blocks.push('## 目标\n目标本还没打开。')
+    }
+    // 行动：候选建议（不执行）。
+    try {
+      const facts = memory.factsSnapshot()
+      const items = Array.isArray(facts) && facts.length > 0
+        ? activeCognitions(
+          deriveCognitions(facts, { now: new Date(), conflicts: findConflicts(facts) }),
+          { now: new Date() },
+        )
+        : []
+      const text = renderActionBlock(discoverCandidates({ cognitions: items, tasks: mirror.tasks, now: new Date() }))
+      if (text !== '') blocks.push(text)
+    } catch {
+      // 行动块算不出来就不念，不影响上面两块。
+    }
+    return blocks.join('\n\n')
+  }
+
   const profileOf = createProfileMemo()
   /** 同上，但口径取调用方给的那份快照：一次调用里不再重读 `config`。 */
   const profileForOn = (snapshot, state) => {
@@ -2291,7 +2347,11 @@ export async function apply(ctx, rawConfig) {
           const desk = renderDesk({ tasks: mirror.tasks, verdicts: cards, records: state.records })
           const stale = mirror.readAt === null ? '这一眼还没读到本子上。' : `读到的是 ${clockText(mirror.readAt)} 那一份账。`
           const note = state.active === true ? '' : '（本会话还没开启台账，案底与赏罚是空的；欠账照念。）\n'
-          return { kind: 'success', text: `${note}${desk}\n${stale}` }
+          // 数字大脑那段：认知、目标、行动各念一块。读者是用户本人——他要能看见
+          // "系统现在怎么理解我"，以及"它想做什么、凭什么"。三块都只读，也都没有
+          // 一个能改状态的入口。
+          const brain = brainText()
+          return { kind: 'success', text: `${note}${desk}\n${stale}${brain === '' ? '' : `\n\n${brain}`}` }
         }
         if (word === '' || word === 'status') {
           const state = ledgerViewOf(agent.session)
