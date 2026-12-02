@@ -61,7 +61,7 @@ P1 事实模型 ──┬─→ P2 认知引擎 ──┬─→ P3 规划引擎 
               └─→ 审计写入 ──────┘
 ```
 
-### P1 · 统一事实模型（当前阶段）
+### P1 · 统一事实模型（已完成 · 95938c3 / d9720cc / 2c4035d）
 
 - **T1.1** `lib/facts.js`：事实模型 v2（id / source / sourceRef / recordedAt /
   validFrom / validTo / confidence / epistemic / confirmed / revisions /
@@ -77,7 +77,7 @@ P1 事实模型 ──┬─→ P2 认知引擎 ──┬─→ P3 规划引擎 
 
 **验收**：`npm test` 全绿，旧数据可读，五类 epistemic 可判定，hypothesis 不可升格。
 
-### P2 · 认知引擎
+### P2 · 认知引擎（当前阶段）
 
 - **T2.1** `lib/cognition.js`：从事实派生认知条目（模式、趋势、矛盾、风险），
   每条带 `evidence[]`（事实 id 列表）+ `confidence` + `kind`
