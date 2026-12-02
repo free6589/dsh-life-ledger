@@ -262,3 +262,20 @@ test('subtype 映射：早饭→breakfast、午饭→lunch、晚饭→dinner、�
   // 枚举外的餐次（模型不该给，但手搓结果可以给）：也落 general。
   assert.equal(applyExtraction(record(), meal('早课')).subtype, 'general')
 })
+
+test('超时定时器不被 unref——否则事件循环一空就会把在等的调用饿死', async () => {
+  // 这条是对 CI 上真出现过的事故的回归：`unref()` 掉的定时器撑不住事件循环，
+  // 一个永不落地的 completer 会让 Node 认为无事可做而退出，测试报
+  // `Promise resolution is still pending but the event loop has already resolved`。
+  // 机器越快越容易撞上，所以这里用「永不 settle」的 completer 直接钉死这个形状。
+  const fake = fakeCompleter(() => new Promise(() => {}))
+  const extractor = createExtractor(fake.fn, { model: 'fake-model', timeoutMs: 15 })
+  const outcome = await extractor.extract('午饭吃了两碗面')
+  assert.equal(outcome.reason, 'timeout', '必须真的走到超时分支，而不是被进程退出打断')
+  assert.equal(outcome.source, 'fallback')
+  assert.equal(extractor.stats().timeouts, 1)
+  // 再问一次仍是超时：定时器每次都新起，没被上一次的 unref 状态污染。
+  const again = await extractor.extract('晚饭吃了一碗饭')
+  assert.equal(again.reason, 'timeout')
+  assert.equal(extractor.stats().timeouts, 2)
+})
