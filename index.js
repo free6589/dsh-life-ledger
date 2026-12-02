@@ -1568,7 +1568,19 @@ export async function apply(ctx, rawConfig) {
       const items = Array.isArray(facts) && facts.length > 0
         ? activeCognitions(deriveCognitions(facts, { now: new Date(), conflicts }), { now: new Date() })
         : []
-      return renderActionBlock(discoverCandidates({ cognitions: items, tasks, now: new Date() }))
+      return renderActionBlock(discoverCandidates({
+        cognitions: items,
+        tasks,
+        // 目标偏差也进发现：到期没结、临期、长期没动静都是信号。读不出来就传空。
+        drifts: (() => {
+          try {
+            return goalDrift(goals.list(), { now: new Date() })
+          } catch {
+            return []
+          }
+        })(),
+        now: new Date(),
+      }))
     } catch (cause) {
       ctx.logger.warn('life-ledger: 行动块这一轮算不出来（%s）', cause instanceof Error ? cause.message : String(cause))
       return ''
@@ -1630,7 +1642,18 @@ export async function apply(ctx, rawConfig) {
           { now: new Date() },
         )
         : []
-      const text = renderActionBlock(discoverCandidates({ cognitions: items, tasks: mirror.tasks, now: new Date() }))
+      const text = renderActionBlock(discoverCandidates({
+        cognitions: items,
+        tasks: mirror.tasks,
+        drifts: (() => {
+          try {
+            return goalDrift(goals.list(), { now: new Date() })
+          } catch {
+            return []
+          }
+        })(),
+        now: new Date(),
+      }))
       if (text !== '') blocks.push(text)
     } catch {
       // 行动块算不出来就不念，不影响上面两块。
@@ -2420,6 +2443,13 @@ export async function apply(ctx, rawConfig) {
           if (key === '') return { kind: 'error', text: '用法：/life-ledger act <actionKey>（先跑 /life-ledger desk 看有哪些）' }
           void refreshTasks()
           const candidates = discoverCandidates({
+            drifts: (() => {
+              try {
+                return goalDrift(goals.list(), { now: new Date() })
+              } catch {
+                return []
+              }
+            })(),
             cognitions: (() => {
               try {
                 const facts = memory.factsSnapshot()

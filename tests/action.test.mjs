@@ -201,7 +201,29 @@ test('主动发现：异常认知要本人确认，假设只摆出来', () => {
 
 test('主动发现：没有信号就不产出', () => {
   assert.deepEqual(discoverCandidates({ tasks: [], cognitions: [], now: new Date(AT) }), [])
-  assert.deepEqual(discoverCandidates({}), [])
+  assert.deepEqual(discoverCandidates({ now: new Date(AT) }), [])
+  // 时间源必须给：兜底 `new Date()` 会让 actionKey 里的日期跟着跑，幂等就断了。
+  assert.throws(() => discoverCandidates({}), /时间源|now/u)
+})
+
+test('主动发现：目标偏差变成「看一眼」的建议', () => {
+  const drifts = [
+    { goalId: 'g1', title: '减到 65', kind: 'overdue', days: 31, detail: '到期已过 31 天，目标还是「在走」' },
+    { goalId: 'g2', title: '交稿', kind: 'closing', days: 3, detail: '还有 3 天到期' },
+  ]
+  const found = discoverCandidates({ drifts, now: new Date(AT) })
+  assert.equal(found.length, 2)
+  for (const item of found) {
+    assert.equal(item.level, 'L1', '目标偏差只给建议，不动目标')
+    assert.equal(item.kind, 'ask', '提的是"看一眼"，不是"该怎么做"')
+    assert.match(item.reason, /目标「/u)
+  }
+  assert.ok(found.some(item => item.payload.driftKind === 'overdue'))
+  // key 里带日期：同一天重复发现不会重复提。
+  assert.equal(found[0].actionKey, discoverCandidates({ drifts, now: new Date(AT) })[0].actionKey)
+  // 换一天就是新的（那条提醒确实又该提一次）。
+  const tomorrow = new Date(new Date(AT).getTime() + 86400000)
+  assert.notEqual(found[0].actionKey, discoverCandidates({ drifts, now: tomorrow })[0].actionKey)
 })
 
 test('渲染：空输入不吐空块，有条目时带级别', () => {
