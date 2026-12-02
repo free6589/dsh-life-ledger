@@ -331,3 +331,49 @@ test('冲突识别：不同日期的不同值是趋势，不是冲突（误报�
   // 窗口收窄到 30 分钟，同一天那两条也不再算冲突。
   assert.deepEqual(findConflicts(sameDay, { windowMs: 30 * 60 * 1000 }), [])
 })
+
+test('导出：默认不给墓碑与被取代的，要了才给', () => {
+  const alive = upgradeFact(v1Fact({ seq: 1 }))
+  const dead = forgetFact(upgradeFact(v1Fact({ seq: 2 })), { reason: 'x', at: '2026-03-01T00:00:00.000Z' }).fact
+  // supersedeFact 收两个事实、返回 { ok, facts }：[被取代的, 新的]。
+  const older = upgradeFact(v1Fact({ seq: 3 }))
+  const newer = upgradeFact(v1Fact({ seq: 4 }))
+  const old = supersedeFact(older, newer, { at: '2026-03-01T00:00:00.000Z' }).facts[0]
+
+  // 默认：只给活着的。
+  const plain = exportFacts([alive, dead, old])
+  assert.equal(plain.length, 1)
+  assert.equal(plain[0].id, alive.id)
+
+  // 要了就给——但身份要写清楚：删过的还是 deleted，取代过的还是 superseded。
+  const full = exportFacts([alive, dead, old], { includeTombstoned: true, includeSuperseded: true })
+  assert.equal(full.length, 3)
+  assert.equal(full.find(item => item.id === dead.id).lifecycle, 'tombstoned')
+  assert.equal(full.find(item => item.id === old.id).lifecycle, 'superseded')
+})
+
+test('导出：过滤按会话 / 分类 / 时间 / 成色', () => {
+  const rows = [
+    upgradeFact(v1Fact({ seq: 1, sessionId: 'session-a', category: 'weight' })),
+    upgradeFact(v1Fact({ seq: 2, sessionId: 'session-a', category: 'diet' })),
+    upgradeFact(v1Fact({ seq: 3, sessionId: 'session-b', category: 'weight' })),
+  ]
+  assert.equal(exportFacts(rows, { sessionId: 'session-a' }).length, 2)
+  assert.equal(exportFacts(rows, { category: 'weight' }).length, 2)
+  assert.equal(exportFacts(rows, { sessionId: 'session-a', category: 'weight' }).length, 1)
+
+  // 时间范围：闭区间。
+  const early = exportFacts(rows, { from: '2000-01-01T00:00:00.000Z', to: '2000-12-31T00:00:00.000Z' })
+  assert.deepEqual(early, [], '范围外的不给')
+})
+
+test('导出是独立副本：改导出的不影响源', () => {
+  const source = upgradeFact(v1Fact({ seq: 1, fields: { valueKg: 70, items: ['面'] } }))
+  const exported = exportFacts([source])
+  assert.equal(exported.length, 1)
+  // 深拷贝：改嵌套对象不该穿透到源。
+  exported[0].fields.valueKg = 99
+  exported[0].fields.items.push('饭')
+  assert.equal(source.fields.valueKg, 70, '源不受影响')
+  assert.equal(source.fields.items.length, 1, '嵌套数组也不受影响')
+})
