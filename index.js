@@ -1628,6 +1628,42 @@ export async function apply(ctx, rawConfig) {
     } catch {
       // 行动块算不出来就不念，不影响上面两块。
     }
+    // 健康摘要：四个引擎各自一句话。用户看这一段就知道"大脑在不在动"，
+    // 不用去翻日志。读不出来的那项自己说读不出来。
+    try {
+      const stats = memory.stats()
+      const factRows = memory.factsSnapshot()
+      const facts = Array.isArray(factRows) ? factRows.length : 0
+      const line = []
+      line.push(`记忆：${stats.status === 'ready' ? `${facts} 条事实 / ${stats.sessions ?? 0} 个会话` : `不可用（${memory.unavailableReason()}）`}`)
+      const liveCognitions = (() => {
+        try {
+          if (!Array.isArray(factRows) || factRows.length === 0) return 0
+          return activeCognitions(
+            deriveCognitions(factRows, { now: new Date(), conflicts: findConflicts(factRows) }),
+            { now: new Date() },
+          ).length
+        } catch {
+          return null
+        }
+      })()
+      line.push(`认知：${liveCognitions === null ? '算不出来' : `${liveCognitions} 条有效判断`}`)
+      const pendingGoals = (() => {
+        try {
+          return goals.tree().filter(goal => goal.status === 'active').length
+        } catch {
+          return null
+        }
+      })()
+      line.push(`目标：${pendingGoals === null ? '目标本没打开' : `${pendingGoals} 条在走`}`)
+      const blockedTasks = mirror.tasks.filter(task => task.status === 'blocked').length
+      const actionStats = actionLog.stats()
+      line.push(`行动：${actionStats.total} 条记录（${actionStats.byStatus.done} 成 / ${actionStats.byStatus.failed} 败 / ${actionStats.byStatus.refused} 拒）`)
+      blocks.push(`## 大脑状态\n${line.map(item => `- ${item}`).join('\n')}`)
+      if (blockedTasks > 0) blocks.push(`（有 ${blockedTasks} 条差事卡在上游，见上面的差事本。）`)
+    } catch {
+      // 健康摘要算不出来就不念——它本身不该成为负担。
+    }
     return blocks.join('\n\n')
   }
 
