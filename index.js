@@ -48,6 +48,10 @@ import { createMemoryBridge } from './lib/memory.js'
 import { createProfileMemo, profileLines } from './lib/profile.js'
 import { renderSection } from './lib/section.js'
 import { CASE_TYPES, CASE_TYPE_LABELS, createVerdictStore } from './lib/verdicts.js'
+import { activeCognitions, deriveCognitions, renderCognitionBlock } from './lib/cognition.js'
+import { discoverCandidates, renderActionBlock } from './lib/action.js'
+import { createGoalStore } from './lib/goals.js'
+import { findConflicts } from './lib/facts.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
 
@@ -389,6 +393,9 @@ export function renderLedgerResult(value) {
 
 /** 差事工具名。和查询工具分开：一张本子一个口子，参数也不一样。 */
 export const TASK_TOOL_NAME = 'life_ledger_task'
+
+/** 目标查询工具名。只读：登记与结项仍走命令与设置页。 */
+export const GOAL_TOOL_NAME = 'life_ledger_goal'
 
 /** 四个 action。没有第五个——撤销不在本系统里。 */
 export const TASK_ACTIONS = Object.freeze(['register', 'complete', 'amend', 'list'])
@@ -1311,6 +1318,8 @@ export async function apply(ctx, rawConfig) {
   // 期一的任务本与期二的裁决先例库都挂在插件自己的作用域上，各是各的域、各是各的
   // 代际，跟记忆库不共生死（§4.6 双线）：记忆开关关掉，差事照样记、先例照样念。
   const verdicts = createVerdictStore({ now: () => new Date(), logger: ctx.logger })
+  // 目标本是第四张本子：自己的域、自己的代际。与记忆开关无关——库关了目标还在。
+  const goals = createGoalStore({ now: () => new Date(), logger: ctx.logger })
 
   /**
    * 这一轮模型报上来的当场裁决（`caseType` 等四格），按会话存。
@@ -1372,6 +1381,11 @@ export async function apply(ctx, rawConfig) {
       storageCtx.effect(() => () => {
         void verdicts.close()
       }, 'life-ledger: close the verdict store with its fiber')
+      // 目标本：同上，与记忆开关无关。
+      void goals.attach(storageCtx.storageDomain)
+      storageCtx.effect(() => () => {
+        void goals.close()
+      }, 'life-ledger: close the goal store with its fiber')
       storageCtx.effect(() => {
         if (config.memory !== true) return undefined
         void memory.attach(storageCtx.storageDomain)
@@ -1495,6 +1509,58 @@ export async function apply(ctx, rawConfig) {
    * 折叠落新记录时 `apply` 会换一个新数组，缓存随之失效。库里有事实时用库里的快照，
    * 两者互不覆盖。
    */
+  /**
+   * 认知块：从跨会话事实现算，只带当前有效的那些。
+   *
+   * 现算而不是存盘，是因为认知是**事实的函数**——事实一变（修正、删除、新增），
+   * 认知就该跟着变。存盘只会带来"认知说 A、事实说 B"这种两个人各说一套的局面。
+   *
+   * 算不出来（库不可用、没有事实）就返回空串：注入段少一块，好过念一条错的。
+   *
+   * @param {object} snapshot - 一份配置快照（分类表随它归一）。
+   * @returns {string}
+   */
+  const cognitionTextOf = (snapshot) => {
+    let facts
+    try {
+      facts = memory.factsSnapshot()
+    } catch (cause) {
+      ctx.logger.warn('life-ledger: 认知块这一轮算不出来（%s）', cause instanceof Error ? cause.message : String(cause))
+      return ''
+    }
+    if (!Array.isArray(facts) || facts.length === 0) return ''
+    try {
+      const conflicts = findConflicts(facts)
+      const items = deriveCognitions(facts, { now: new Date(), conflicts })
+      const live = activeCognitions(items, { now: new Date() })
+      return renderCognitionBlock(live)
+    } catch (cause) {
+      ctx.logger.warn('life-ledger: 认知块这一轮渲染失败（%s）', cause instanceof Error ? cause.message : String(cause))
+      return ''
+    }
+  }
+  /**
+   * 行动块：把"该做什么"摆出来，**只建议不执行**。
+   *
+   * 候选一律 L1（分析建议）；真要动手得走 `authorize()`，而那一步不在这里。
+   *
+   * @param {object[]} tasks - 差事本全量。
+   * @returns {string}
+   */
+  const actionTextOf = (tasks) => {
+    try {
+      const facts = memory.factsSnapshot()
+      const conflicts = Array.isArray(facts) && facts.length > 0 ? findConflicts(facts) : []
+      const items = Array.isArray(facts) && facts.length > 0
+        ? activeCognitions(deriveCognitions(facts, { now: new Date(), conflicts }), { now: new Date() })
+        : []
+      return renderActionBlock(discoverCandidates({ cognitions: items, tasks, now: new Date() }))
+    } catch (cause) {
+      ctx.logger.warn('life-ledger: 行动块这一轮算不出来（%s）', cause instanceof Error ? cause.message : String(cause))
+      return ''
+    }
+  }
+
   const profileOf = createProfileMemo()
   /** 同上，但口径取调用方给的那份快照：一次调用里不再重读 `config`。 */
   const profileForOn = (snapshot, state) => {
@@ -1537,6 +1603,11 @@ export async function apply(ctx, rawConfig) {
         // 记，昨天的饮食、上周的体重仍然要被念出来，否则模型会把「这个会话没有」
         // 当成「账上没有」。分组与截断在 `snapshotGroups` 里（每类 20 条硬上限）。
         snapshotGroups: snapshotGroups(memory.factsSnapshot(), config.snapshot()),
+        // 认知块：从跨会话事实里现算，只带**当前有效**的那些（过期的、被用户驳回的
+        // 都不进来）。算不出来就省略——注入段少一块好过念一条错的。
+        cognitionBlock: cognitionTextOf(config.snapshot()),
+        // 行动块：只摆建议，不执行。它读的是同一批认知与差事本，所以两块口径一致。
+        actionBlock: actionTextOf(mirror.tasks),
       })
       // 期三：差事摘要与先例接在框架正文后面。框架说"你是谁"，这两块说"你现在欠
       // 什么、以前怎么判"。开关关着时整段都是空的（上面已经 return），所以它们跟着
@@ -1760,6 +1831,83 @@ export async function apply(ctx, rawConfig) {
     'list 列出本会话的差事（默认只列还欠着的，all: true 连核销过的一起列）。',
     '记罚时（扣分 / 加罚那一句）额外带上 caseType（lazy 没做 / fake 报假 / late 超时）+ reason + punishment，可选 ruleReference：这一轮的记罚会留下一张裁决卡，下次同类违规端出来当参考。单纯派活不要带——没判「错在哪」就不写卡。',
   ].join(' ')
+  /**
+   * 目标查询工具：只读。
+   *
+   * 为什么只读——目标的状态变更（登记、达成的确认、放弃）是**主人的决定**，
+   * 不是模型可以替用户拍板的（§4.1 三权交出）。模型能做的是把树念清楚：
+   * 哪几条在走、卡在哪、进度多少。
+   */
+  let goalToolRegistered = false
+  const ensureGoalTool = () => {
+    if (goalToolRegistered) return
+    goalToolRegistered = true
+    ctx.tools.register({
+      name: GOAL_TOOL_NAME,
+      description: [
+        '只读查询长期目标本：目标树、每个目标的期限与进度、哪些在走哪些已结项。',
+        '不写——目标的新建、达成、放弃由用户在命令或设置页做。',
+        'target: "tree" 看整棵树（默认）；"list" 平铺全部；"summary" 只看进度汇总。',
+      ].join(' '),
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          target: {
+            type: 'string',
+            enum: ['tree', 'list', 'summary'],
+            description: '看什么：tree（默认，目标树）/ list（平铺）/ summary（进度汇总）。',
+          },
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            target: { type: 'string' },
+            goals: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            summary: { type: ['object', 'null'], additionalProperties: true },
+            status: { type: 'string' },
+            reason: { type: 'string' },
+          },
+          required: ['target', 'status'],
+        },
+        render: (_args, value) => {
+          if (value.status !== 'ready') return `目标本读不出来：${value.reason ?? '未知原因'}`
+          if (value.target === 'summary') return `目标进度：${JSON.stringify(value.summary)}`
+          const rows = Array.isArray(value.goals) ? value.goals : []
+          if (rows.length === 0) return '目标本还是空的。'
+          return rows.map((goal) => {
+            const depth = Number.isInteger(goal.depth) ? '  '.repeat(goal.depth) : ''
+            const mark = goal.status === 'active' ? '在走' : goal.status === 'achieved' ? '已达' : '已弃'
+            return `${depth}- [${mark}] ${goal.title}${goal.goalId ? ` (${String(goal.goalId).slice(0, 8)})` : ''}`
+          }).join('\n')
+        },
+      },
+      execute: async (args, exec) => {
+        const agent = exec.agent
+        if (agent === undefined) throw new Error(`${GOAL_TOOL_NAME} needs a session`)
+        const target = typeof args?.target === 'string' ? args.target : 'tree'
+        try {
+          const rows = goals.list()
+          if (target === 'summary') {
+            return { target, status: 'ready', summary: goals.summary(), goals: [] }
+          }
+          return { target, status: 'ready', goals: target === 'tree' ? goals.tree() : rows, summary: null }
+        } catch (cause) {
+          return {
+            target,
+            status: 'unavailable',
+            reason: cause instanceof Error ? cause.message : String(cause),
+            goals: [],
+            summary: null,
+          }
+        }
+      },
+    })
+  }
+
   const ensureTaskTool = () => {
     if (taskToolRegistered) return
     taskToolRegistered = true
@@ -1891,8 +2039,10 @@ export async function apply(ctx, rawConfig) {
     const active = wantActive === undefined ? ledgerOf(agent.session).active === true : wantActive
     if (active) {
       restrictions.get(agent)?.()
-      // 差事本的工具跟着"第一次真的有人开着"登记；之后一直在，`when` 挡着 off 会话。
+      // 差事本与目标本的工具跟着"第一次真的有人开着"登记；之后一直在，`when` 挡着
+      // off 会话。目标工具只读——目标的状态变更不是模型能替用户拍板的。
       ensureTaskTool()
+      ensureGoalTool()
     } else restrictAgent(agent)
   }
 

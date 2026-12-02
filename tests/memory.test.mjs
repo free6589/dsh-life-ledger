@@ -223,7 +223,10 @@ test('the domain shape check rejects the mistakes the real facility rejects', ()
 
 test('the fact schema accepts a folded record and names what it rejects', () => {
   const fact = factOf('session-a', record(3), '1.0.0')
+  // v2 契约：v1 十键仍在顶层原样保留，另加十四项可追溯字段（lib/facts.js）。
+  // 这里逐键钉死，任何一侧被悄悄改动都会红。
   assert.deepEqual(fact, {
+    // —— v1 十键 ——
     sessionId: 'session-a',
     seq: 3,
     time: record(3).time,
@@ -234,6 +237,21 @@ test('the fact schema accepts a folded record and names what it rejects', () => 
     fields: { valueKg: 64.8 },
     summary: '今早称了体重 64.8kg',
     frameworkVersion: '1.0.0',
+    // —— v2 增量 ——
+    modelVersion: 2,
+    id: 'f_a_3',
+    source: 'user-message',
+    sourceRef: { kind: 'session' },
+    recordedAt: record(3).time,
+    validFrom: record(3).time,
+    validTo: null,
+    confidence: 0.5,
+    epistemic: 'extracted',
+    confirmed: false,
+    revisions: [],
+    lifecycle: 'active',
+    supersededBy: null,
+    entities: [],
   })
   assert.equal(FACT_SCHEMA.parse(fact), fact, 'a valid fact parses to itself')
 
@@ -262,6 +280,13 @@ test('the fact builder fills what the fold may omit', () => {
   assert.equal(fact.about, 'unknown')
   assert.deepEqual(fact.fields, {})
   assert.equal(fact.frameworkVersion, '2.0.0', 'the configured version is the fallback stamp')
+  // v2：assistant 行的默认来源是 assistant-message，认识论默认取最保守的
+  // extracted——没有证据表明它是用户明说的，就不标 stated。
+  assert.equal(fact.source, 'assistant-message')
+  assert.equal(fact.epistemic, 'extracted')
+  assert.equal(fact.lifecycle, 'active')
+  // recordedAt 取这条记录自己的时刻，不是写入这一刻。
+  assert.equal(fact.recordedAt, FIXED.toISOString())
 })
 
 test('the profile schema accepts a derived profile and rejects a broken one', () => {
@@ -1926,4 +1951,113 @@ test('版本行缺 extractMode/classifyModel：报进 missing，不当作一致'
   // 显式缺失不许被压成"等于现常量"：补齐之后才是同一枚指纹。
   assert.notEqual(caliberFingerprint(legacy, { storedRow: true }), caliberFingerprint(config))
   assert.equal(caliberFingerprint(filled, { storedRow: true }), caliberFingerprint(config))
+})
+
+test('事实治理：修正落到盘上，历史里留着旧值', async () => {
+  const { storage, bridge } = await bridgeWith()
+  await bridge.sync('session-a', [record(1)])
+
+  const before = await bridge.getFact('session-a', 1)
+  assert.equal(before.lifecycle, 'active')
+  assert.equal(before.confirmed, false)
+  assert.deepEqual(before.fields, { valueKg: 64.8 })
+
+  const result = await bridge.governFact('session-a', 1, {
+    op: 'revise',
+    patch: { fields: { valueKg: 64.1 }, summary: '改口：64.1', reason: '看错刻度' },
+  })
+  assert.equal(result.ok, true)
+  assert.equal(result.fact.summary, '改口：64.1')
+  assert.equal(result.fact.revisions.length, 1)
+  assert.equal(result.fact.revisions[0].reason, '看错刻度')
+
+  // 盘上那一行也变了，且旧值在历史里。
+  const onDisk = storage.tables.get(TABLE_FACTS).get(factKey('session-a', 1))
+  assert.equal(onDisk.summary, '改口：64.1')
+  assert.deepEqual(onDisk.revisions[0].changes.fields.from, { valueKg: 64.8 })
+  assert.deepEqual(onDisk.revisions[0].changes.fields.to, { valueKg: 64.1 })
+})
+
+test('事实治理：确认能把推断升格，墓碑后检索不可见、导出默认也不给', async () => {
+  const { bridge } = await bridgeWith()
+  await bridge.sync('session-a', [record(1)])
+
+  const confirmed = await bridge.governFact('session-a', 1, {
+    op: 'confirm',
+    options: { epistemic: 'reported', note: '我确实报过' },
+  })
+  assert.equal(confirmed.ok, true)
+  assert.equal(confirmed.fact.confirmed, true)
+  assert.equal(confirmed.fact.epistemic, 'reported')
+
+  const forgotten = await bridge.governFact('session-a', 1, {
+    op: 'forget',
+    options: { reason: '不想留' },
+  })
+  assert.equal(forgotten.ok, true)
+  assert.equal(forgotten.fact.lifecycle, 'tombstoned')
+
+  // 墓碑仍在盘上（审计可见），但导出默认不含它。
+  assert.equal(await bridge.getFact('session-a', 1) !== null, true, '墓碑行读得到，审计要看')
+  const plain = await bridge.exportFacts({})
+  assert.equal(plain.facts.length, 0, '默认导出不含墓碑')
+  const audited = await bridge.exportFacts({ includeTombstoned: true })
+  assert.equal(audited.facts.length, 1)
+  assert.equal(audited.facts[0].lifecycle, 'tombstoned')
+})
+
+test('事实治理：取代把旧的标 superseded 并指回新的，两条都在盘上', async () => {
+  const { storage, bridge } = await bridgeWith()
+  await bridge.sync('session-a', [record(1), record(2, { fields: { valueKg: 64.2 }, summary: '第二天 64.2' })])
+
+  const result = await bridge.governFact('session-a', 1, {
+    op: 'supersede',
+    with: { owner: 'session-a', seq: 2 },
+  })
+  assert.equal(result.ok, true)
+  assert.equal(result.fact.lifecycle, 'superseded')
+  assert.equal(result.fact.supersededBy, result.with.id)
+
+  const facts = storage.tables.get(TABLE_FACTS)
+  assert.equal(facts.get(factKey('session-a', 1)).lifecycle, 'superseded')
+  assert.equal(facts.get(factKey('session-a', 2)).lifecycle, 'active')
+
+  // 默认导出只剩新的那条。
+  const exported = await bridge.exportFacts({})
+  assert.equal(exported.facts.length, 1)
+  assert.equal(exported.facts[0].seq, 2)
+})
+
+test('事实治理：未知操作、不存在的行、非法写入都被点名拒绝', async () => {
+  const { bridge } = await bridgeWith()
+  await bridge.sync('session-a', [record(1)])
+
+  assert.match(String((await bridge.governFact('session-a', 1, { op: 'nonsense' })).problem), /unknown governance op/u)
+  assert.match(String((await bridge.governFact('session-a', 99, { op: 'forget' })).problem), /not found/u)
+  assert.match(
+    String((await bridge.governFact('session-a', 1, { op: 'supersede', with: { owner: 'session-a', seq: 99 } })).problem),
+    /superseding fact was not found/u,
+  )
+  // 写回时坏行被校验挡下，不进盘。
+  const bad = await bridge.writeFactRows([{ ...factOf('session-a', record(1), '1.0.0'), confidence: 5 }])
+  assert.equal(bad.ok, false)
+  assert.match(String(bad.problem), /confidence/u)
+})
+
+test('导出：按会话与分类过滤，且改导出副本不影响库里的行', async () => {
+  const { storage, bridge } = await bridgeWith()
+  await bridge.sync('session-a', [record(1)])
+  await bridge.sync('session-b', [record(1, { category: 'diet', subtype: 'lunch', fields: { items: ['饭'] } })])
+
+  const all = await bridge.exportFacts({})
+  assert.equal(all.facts.length, 2)
+  const onlyA = await bridge.exportFacts({ sessionId: 'session-a' })
+  assert.equal(onlyA.facts.length, 1)
+  const onlyDiet = await bridge.exportFacts({ category: 'diet' })
+  assert.equal(onlyDiet.facts.length, 1)
+
+  // 深拷贝：改导出结果不该动到库。
+  all.facts[0].fields.valueKg = 1
+  const disk = storage.tables.get(TABLE_FACTS).get(factKey('session-a', 1))
+  assert.deepEqual(disk.fields, { valueKg: 64.8 })
 })

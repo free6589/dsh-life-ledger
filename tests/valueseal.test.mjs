@@ -205,11 +205,15 @@ test('a stored row carrying a key the fold never writes is rewritten, and the ke
     await restarted.sync('session-a', [record(1)]), { written: 1 },
     'the stray key is inside the seal, so the row is not mistaken for the folded conclusion',
   )
+  // 重写后的行必须与 `factOf()` 的产出**逐键相等**——不是手抄一份键表，而是直接比
+  // 折叠结论本身。写侧多写一个 v2 字段（lib/facts.js）也不会让这条断言过时。
+  const rewritten = facts.get(factKey('session-a', 1))
   assert.deepEqual(
-    Object.keys(facts.get(factKey('session-a', 1))).sort(),
-    ['about', 'category', 'fields', 'frameworkVersion', 'role', 'seq', 'sessionId', 'subtype', 'summary', 'time'],
+    rewritten,
+    factOf('session-a', record(1), '1.0.0'),
     'the rewritten row is exactly the folded conclusion again',
   )
+  assert.equal('legacyNote' in rewritten, false, 'the stray key is gone')
   assert.deepEqual(
     restarted.driftStats(), { rows: 1, fields: { legacyNote: 1 } },
     'the key nobody wrote is accounted for, not just counted as a rewrite',

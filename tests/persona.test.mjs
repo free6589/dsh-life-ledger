@@ -104,3 +104,28 @@ test('a persona preset resolves to itself and unknown ids fall back', () => {
   assert.equal(resolvePersona('nope').id, DEFAULT_PERSONA)
   assert.equal(resolvePersona(undefined).id, DEFAULT_PERSONA)
 })
+
+test('注入段：认知块与行动块接在快照之后、纪律行之前', () => {
+  const live = resolveConfig()
+  const state = { active: true, records: [], dropped: 0 }
+  const base = renderSection(live, state, '/x/docs/METHOD.md', {})
+
+  // 没传就是没有：旧调用方不受影响。
+  assert.equal(base.includes('## 认知'), false)
+  assert.equal(base.includes('## 待办行动'), false)
+
+  const withBlocks = renderSection(live, state, '/x/docs/METHOD.md', {
+    cognitionBlock: '## 认知（推断，不是事实；可以纠正）\n- [推断] 体重在降',
+    actionBlock: '## 待办行动（AI 建议，不是已执行）\n- [L1] 该休息了',
+  })
+  const cogAt = withBlocks.indexOf('## 认知（推断，不是事实；可以纠正）')
+  const actAt = withBlocks.indexOf('## 待办行动（AI 建议，不是已执行）')
+  const discAt = withBlocks.indexOf('事实纪律：')
+  assert.ok(cogAt > 0, '认知块要在')
+  assert.ok(actAt > cogAt, '行动块在认知块之后')
+  assert.ok(discAt > actAt, '纪律行仍是整段最末')
+
+  // 空串不进（省略，不留空行）。
+  const empty = renderSection(live, state, '/x/docs/METHOD.md', { cognitionBlock: '', actionBlock: '' })
+  assert.equal(empty, base, '空块等于没传')
+})
