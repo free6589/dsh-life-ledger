@@ -214,3 +214,62 @@ test('换代过的快照槽按 seq 认领，裁剪后不留悬空指针', () => 
   assert.deepEqual(Object.keys(view.latest), ['weight'], '被淘汰那条的槽按 seq 认领，键名对不上也删得掉')
   assert.equal(drifted.latest.other.seq, state.records[0].seq, '折叠状态本身不被动过：读侧只给视图')
 })
+
+// 注入段总预算：五块可变内容各自有界，加起来没有界，长会话会一路长下去。
+test('注入段超预算时收块，核心内容不许动', () => {
+  const cfg = resolveConfig({})
+  const state = fold(cfg, [commandRun('cb'), commandDone('cb'), userMessage('这一笔记 甲 一档'), userMessage('这一笔记 乙 一档')])
+
+  // 一份远超预算的展开文件：单这一份就够把整段撑爆。
+  const huge = 'X'.repeat(60000)
+  const extras = { injectFiles: [{ name: 'AGENTS.md', content: huge }] }
+
+  const text = renderSection(cfg, { ...state, active: true }, undefined, extras)
+  const plain = renderSection(cfg, { ...state, active: true }, undefined, {})
+
+  // 超了就必须收。
+  assert.ok(text.length < huge.length, '超预算的展开文件必须被收')
+  assert.ok(text.length <= 42000, `收完还超预算：${text.length}`)
+  // 收掉的是展开文件本身。
+  assert.equal(text.includes(huge), false, '展开文件应该被整块收掉')
+
+  // 核心内容一个字不许少：框架主体、纪律行、口径版本、工具提示、方法论路径。
+  for (const must of ['身份：', '查证再答', '口径版本', 'life_ledger', '完整方法论']) {
+    assert.ok(text.includes(must), `核心内容「${must}」被收掉了`)
+  }
+
+  // 收了东西就得说收过——不许静默变短。
+  assert.match(text, /已收掉 \d+ 份展开文件/u, '收了却不说，就是让模型以为看到的是全部')
+  // 不许把内部标记漏出去。
+  assert.equal(text.includes('INJECT-END'), false, '边界标记不许出现在正文里')
+})
+
+// 没超预算时一个字都不许动：预算不是"总是裁一点"。
+test('注入段没超预算时原样输出', () => {
+  const cfg = resolveConfig({})
+  const state = fold(cfg, [commandRun('cc'), commandDone('cc'), userMessage('这一笔记 甲 一档')])
+  const extras = {
+    injectFiles: [{ name: 'AGENTS.md', content: '短内容。' }],
+    cognitionBlock: '## 认知\n\n- 一条判断。',
+  }
+  const text = renderSection(cfg, { ...state, active: true }, undefined, extras)
+  assert.ok(text.includes('短内容。'), '没超预算时 AGENTS 文件必须在')
+  assert.ok(text.includes('一条判断。'), '没超预算时认知块必须在')
+  assert.doesNotMatch(text, /已收掉 \d+ 份展开文件/u, '没超预算不该报"收过"')
+})
+
+// 收的次序要对：先收 AGENTS 展开面，不是先砍纪元行。
+test('超预算时先收展开面与快照线索，最后才动画像', () => {
+  const cfg = resolveConfig({})
+  const state = fold(cfg, [commandRun('cd'), commandDone('cd'), userMessage('这一笔记 甲 一档')])
+  const huge = 'Y'.repeat(50000)
+  const extras = {
+    injectFiles: [{ name: 'AGENTS.md', content: huge }],
+    profile: { weight: { latestKg: 70 } },
+    cognitionBlock: `## 认知\n\n- 判断：${'Z'.repeat(100)}`,
+  }
+  const text = renderSection(cfg, { ...state, active: true }, undefined, extras)
+  // AGENTS 展开面最先被收（它可以回原文件读），纪律行永远在。
+  assert.equal(text.includes(huge), false, '展开面该先收')
+  assert.ok(text.includes('查证再答'), '收口那一行永远在')
+})
