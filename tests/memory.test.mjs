@@ -223,7 +223,10 @@ test('the domain shape check rejects the mistakes the real facility rejects', ()
 
 test('the fact schema accepts a folded record and names what it rejects', () => {
   const fact = factOf('session-a', record(3), '1.0.0')
+  // v2 契约：v1 十键仍在顶层原样保留，另加十四项可追溯字段（lib/facts.js）。
+  // 这里逐键钉死，任何一侧被悄悄改动都会红。
   assert.deepEqual(fact, {
+    // —— v1 十键 ——
     sessionId: 'session-a',
     seq: 3,
     time: record(3).time,
@@ -234,6 +237,21 @@ test('the fact schema accepts a folded record and names what it rejects', () => 
     fields: { valueKg: 64.8 },
     summary: '今早称了体重 64.8kg',
     frameworkVersion: '1.0.0',
+    // —— v2 增量 ——
+    modelVersion: 2,
+    id: 'f_a_3',
+    source: 'user-message',
+    sourceRef: { kind: 'session' },
+    recordedAt: record(3).time,
+    validFrom: record(3).time,
+    validTo: null,
+    confidence: 0.5,
+    epistemic: 'extracted',
+    confirmed: false,
+    revisions: [],
+    lifecycle: 'active',
+    supersededBy: null,
+    entities: [],
   })
   assert.equal(FACT_SCHEMA.parse(fact), fact, 'a valid fact parses to itself')
 
@@ -262,6 +280,13 @@ test('the fact builder fills what the fold may omit', () => {
   assert.equal(fact.about, 'unknown')
   assert.deepEqual(fact.fields, {})
   assert.equal(fact.frameworkVersion, '2.0.0', 'the configured version is the fallback stamp')
+  // v2：assistant 行的默认来源是 assistant-message，认识论默认取最保守的
+  // extracted——没有证据表明它是用户明说的，就不标 stated。
+  assert.equal(fact.source, 'assistant-message')
+  assert.equal(fact.epistemic, 'extracted')
+  assert.equal(fact.lifecycle, 'active')
+  // recordedAt 取这条记录自己的时刻，不是写入这一刻。
+  assert.equal(fact.recordedAt, FIXED.toISOString())
 })
 
 test('the profile schema accepts a derived profile and rejects a broken one', () => {
