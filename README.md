@@ -23,16 +23,35 @@
 数据层（`lib/tasks.js`、`lib/goals.js`、`lib/verdicts.js`、`lib/memory.js`、`lib/remote.js`）
 也在仓库里，都是自带依赖的纯模块，可单独用。
 
-## 数字大脑能力（P1–P4）
+## 数字大脑能力（P1–P5）
 
 从"台账"往"数字大脑"走了一层。四个引擎，各有独立模块与测试：
 
 | 引擎 | 模块 | 做什么 |
 | --- | --- | --- |
 | 记忆 | `lib/memory.js` + `lib/facts.js` | 事实模型 v2：来源、可信度、生命周期、修正历史、墓碑删除、导出 |
-| 认知 | `lib/cognition.js` | 从事实派生判断，每条回指证据 id，分推断与假设两档 |
-| 规划 | `lib/tasks.js` + `lib/goals.js` | 差事有依赖与阻塞；目标本接线（只读工具 `life_ledger_goal`） |
-| 行动 | `lib/action.js` | L0–L4 分级授权、幂等、执行审计、主动发现（只建议） |
+| 认知 | `lib/cognition.js` + `lib/cognition-ledger.js` | 从事实派生判断，每条回指证据 id；用户的驳回长期生效 |
+| 规划 | `lib/tasks.js` + `lib/goals.js` | 差事有依赖与阻塞；目标六档状态 + 偏差识别（到期/临期/长期没动静） |
+| 行动 | `lib/action.js` | L0–L4 分级授权、幂等、执行审计、执行器、主动发现 |
+
+### 四个工具
+
+| 工具 | 做什么 |
+| --- | --- |
+| `life_ledger` | 查账（按分类/时间/会话，跨会话用 `scope: "global"`） |
+| `life_ledger_task` | 差事：派、销、改、列 |
+| `life_ledger_goal` | 目标树（**只读**——目标的新建与结项是主人的决定） |
+| `life_ledger_cognition` | 查当前判断并按 id 纠正（驳回 / 确认 / 保留） |
+
+### 账桌面板
+
+`/life-ledger desk` 除了欠账 / 案底 / 赏罚，还念三段：
+
+- **认知**：当前有效判断（过期的、被驳回的不出现）
+- **目标**：目标树 + 进度 + 偏差
+- **大脑状态**：四个引擎各一句——记忆多少条、认知几条、目标几条在走、行动几条记录
+
+外加行动建议（`/life-ledger act <key>` 记下一条）。三块都只读。
 
 ### 三条硬规矩
 
