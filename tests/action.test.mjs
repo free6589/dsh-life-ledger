@@ -107,7 +107,11 @@ test('收尾：成功写结果、失败写原因，原对象不动', () => {
   assert.equal(failed.failure, '网络断了')
   assert.equal(failed.result, null)
   // 没给原因也要有话说，不能是空。
-  assert.ok(settleAction(action, { ok: false }).failure.length > 0)
+  assert.ok(settleAction(action, { ok: false, at: AT }).failure.length > 0, '没写原因也要有一句')
+
+  // 时间必须给：兜底时钟会让同一次行动在不同时刻落账得到不同时间。
+  assert.throws(() => settleAction(action, { ok: true }), /时刻|at/u)
+  assert.throws(() => settleAction(action, { ok: true, at: '不是时间' }), /时刻|at/u)
 
   assert.equal(action.status, 'pending', '原记录不变')
 })
