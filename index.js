@@ -2527,8 +2527,8 @@ export async function apply(ctx, rawConfig) {
     commandRuntime = commandCtx.commands
     commandCtx.commands.register({
       name: COMMAND_NAME,
-      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`act <key>` 记下一条建议',
-      input: { hint: 'on|off|status|desk|act <key>' },
+      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`act <key>` 记下一条建议',
+      input: { hint: 'on|off|status|desk|desk-json|act <key>' },
       handler: ({ agent, rawInput }) => {
         const word = rawInput.trim().toLowerCase()
         // 账桌：只读面板念的三段正文。面板拿不到本子，只把这里的抬头切段显示；
@@ -2537,6 +2537,80 @@ export async function apply(ctx, rawConfig) {
         // 处理器是同步的（命令注册表与既有调用点都按这个形状写的），所以念的是镜像里
         // 那一份：每次差事工具改完本子都会重读，回合边界也会扫一遍逾期。顺手踢一次后台
         // 刷新，下一眼就是新的——但这一念不假装自己刚读过。
+        // 结构化账桌：给 WebUI 的独立视图用，返回 JSON 而不是排版好的正文。
+        //
+        // 为什么用命令通道而不是新开一个 RPC：插件能拿到的通道就这一条（命令注册表），
+        // 客户端也只有 `ctx.remote.commands.execute`。与其另造一条需要 Host 配合的
+        // 通道，不如让同一条命令多一种输出形态——`desk` 给人看，`desk json` 给界面看。
+        if (word === 'desk-json') {
+          void refreshTasks()
+          const state = ledgerViewOf(agent.session)
+          let cards = []
+          try {
+            cards = verdicts.listAll()
+          } catch {
+            cards = []
+          }
+          // 认知：现算 + 纠正簿过滤 + 只看有效的。
+          let cognitions = []
+          try {
+            const facts = memory.factsSnapshot()
+            if (Array.isArray(facts) && facts.length > 0) {
+              const items = deriveCognitions(facts, { now: new Date(), conflicts: findConflicts(facts) })
+              cognitions = activeCognitions(correctCognitions(items, new Date()), { now: new Date() })
+            }
+          } catch {
+            cognitions = []
+          }
+          // 目标：树 + 偏差。
+          let goalRows = []
+          let driftRows = []
+          try {
+            goalRows = goals.tree()
+            driftRows = goalDrift(goals.list(), { now: new Date() })
+          } catch {
+            goalRows = []
+            driftRows = []
+          }
+          // 行动：候选 + 已执行记录。
+          let candidates = []
+          try {
+            candidates = discoverCandidates({
+              cognitions,
+              tasks: mirror.tasks,
+              drifts: driftRows,
+              now: new Date(),
+            })
+          } catch {
+            candidates = []
+          }
+          const payload = {
+            active: state.active === true,
+            readAt: mirror.readAt === null ? null : new Date(mirror.readAt).toISOString(),
+            tasks: mirror.tasks,
+            verdicts: cards,
+            cognitions,
+            goals: goalRows,
+            drifts: driftRows,
+            candidates,
+            actions: actionLog.list(),
+            actionStats: actionLog.stats(),
+            stats: {
+              facts: (() => {
+                try {
+                  const facts = memory.factsSnapshot()
+                  return Array.isArray(facts) ? facts.length : 0
+                } catch {
+                  return 0
+                }
+              })(),
+              memoryStatus: memory.stats().status,
+            },
+          }
+          // 结构化返回走 success + text：命令通道的 value 形状是既定的，text 是唯一
+          // 能带任意内容的地方。前缀 `__JSON__` 让客户端知道这不是给人读的。
+          return { kind: 'success', text: `__JSON__${JSON.stringify(payload)}` }
+        }
         if (word === 'desk') {
           void refreshTasks()
           const state = ledgerViewOf(agent.session)
