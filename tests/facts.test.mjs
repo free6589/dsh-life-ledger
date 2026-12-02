@@ -306,3 +306,28 @@ test('常量表覆盖契约：来源与生命周期枚举非空且不重复', ()
   assert.deepEqual([...LIFECYCLE_STATES], ['active', 'superseded', 'tombstoned'])
   assert.equal(new Set(EPISTEMIC_KINDS).size, 5)
 })
+
+test('冲突识别：不同日期的不同值是趋势，不是冲突（误报回归）', () => {
+  // 真事故：70.5 → 70.0 → 69.4 是三次称重、三个日子，曾被报成"3 处对不上"，
+  // 让用户去查根本不存在的错。
+  const daily = [
+    upgradeFact(v1Fact({ seq: 1, time: '2026-03-01T08:00:00.000Z', fields: { valueKg: 70.5 } })),
+    upgradeFact(v1Fact({ seq: 2, time: '2026-03-02T08:00:00.000Z', fields: { valueKg: 70.0 } })),
+    upgradeFact(v1Fact({ seq: 3, time: '2026-03-03T08:00:00.000Z', fields: { valueKg: 69.4 } })),
+  ]
+  assert.deepEqual(findConflicts(daily), [], '每天称一次是节奏，不是矛盾')
+
+  // 同一天里两次给出不同值：这是真的对不上。
+  const sameDay = [
+    upgradeFact(v1Fact({ seq: 1, time: '2026-03-05T08:00:00.000Z', fields: { valueKg: 70.5 } })),
+    upgradeFact(v1Fact({ seq: 2, time: '2026-03-05T09:00:00.000Z', fields: { valueKg: 68.2 } })),
+  ]
+  const found = findConflicts(sameDay)
+  assert.equal(found.length, 1, '同一天两次不同值必须报出来')
+  assert.equal(found[0].key, 'valueKg')
+
+  // 窗口可调：放宽到 24 小时就会把隔天的也算进来——这是调用方的选择，不是默认。
+  assert.equal(findConflicts(daily, { windowMs: 24 * 60 * 60 * 1000 }).length > 0, true)
+  // 窗口收窄到 30 分钟，同一天那两条也不再算冲突。
+  assert.deepEqual(findConflicts(sameDay, { windowMs: 30 * 60 * 1000 }), [])
+})
