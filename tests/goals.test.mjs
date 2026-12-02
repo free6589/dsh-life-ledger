@@ -19,7 +19,8 @@ import { test } from 'node:test'
 import { resolveConfig } from '../lib/config.js'
 import { lateNightOf } from '../lib/fold.js'
 import {
-  GOALS_DOMAIN_NAME, GOALS_DOMAIN_VERSION, GROWTH_LINES, GOAL_STATUSES, GOAL_SCHEMA,
+  GOALS_DOMAIN_NAME, GOALS_DOMAIN_VERSION, GROWTH_LINES, GOAL_STATUSES, OPEN_GOAL_STATUSES, CLOSED_GOAL_STATUSES, GOAL_SCHEMA,
+  pauseGoal, resumeGoal, reviewGoal, failGoal,
   TABLE_GOALS, DOMAIN_SPEC, MAX_GOAL_DEPTH, MAX_TOP_ACTIVE, MAX_ACTIVE_PHASES,
   abandonGoal, achieveGoal, assertDomainSpec, goalIdOf, goalKey, goalOf, hardRuleIssue,
   listTree, registerGoal, summarizeProgress,
@@ -109,11 +110,13 @@ test('goalIdOf is a deterministic uuid v5: same event same id, new seq or sessio
   assert.throws(() => goalKey('not-a-goal'), /目标 id|goalKey/u)
 })
 
-test('goalOf fills identity and starts active, keeping the ten-key contract', () => {
+test('goalOf fills identity and starts active, keeping the eleven-key contract', () => {
   const row = goalOf(ev(3), { now: FIXED })
+  // achievedBy 是后加的一格：达成是谁认定的（用户声称 / 系统验证）。未结项时必须是 null。
   assert.deepEqual(Object.keys(row), [
-    'goalId', 'parentId', 'title', 'growthLine', 'status', 'createdAt', 'dueAt', 'closedAt', 'closeReason', 'seq',
+    'goalId', 'parentId', 'title', 'growthLine', 'status', 'createdAt', 'dueAt', 'closedAt', 'closeReason', 'achievedBy', 'seq',
   ])
+  assert.equal(row.achievedBy, null, '未结项的目标不带 achievedBy')
   assert.equal(row.goalId, goalIdOf(SESSION, 3))
   assert.equal(row.parentId, null, '顶层目标 parentId 是 null')
   assert.equal(row.status, 'active', '登记只从 active 起步')
@@ -135,19 +138,26 @@ test('GOAL_SCHEMA: enums and the ten fields, unknown keys refused', () => {
   for (const growthLine of GROWTH_LINES) {
     assert.equal(GOAL_SCHEMA.parse({ ...active, growthLine }).growthLine, growthLine)
   }
+  const OPEN = ['active', 'paused', 'needs-review']
   for (const status of GOAL_STATUSES) {
-    const sample = status === 'active'
-      ? active
-      : {
-        ...active,
-        status,
-        closedAt: FIXED.toISOString(),
-        closeReason: status === 'abandoned' ? '没时间' : null,
-      }
-    assert.equal(GOAL_SCHEMA.parse(sample).status, status)
+    let sample
+    if (status === 'active') {
+      sample = active
+    } else if (OPEN.includes(status)) {
+      // 未结项：不能带结项痕。
+      sample = { ...active, status }
+    } else if (status === 'achieved') {
+      sample = { ...active, status, closedAt: FIXED.toISOString(), closeReason: null, achievedBy: 'user' }
+    } else {
+      // abandoned / failed 都要说清原因。
+      sample = { ...active, status, closedAt: FIXED.toISOString(), closeReason: '没时间' }
+    }
+    assert.equal(GOAL_SCHEMA.parse(sample).status, status, `${status} 应当被接受`)
   }
   assert.deepEqual([...GROWTH_LINES], ['body', 'skill', 'social'], '成长线三选一，不多不少')
-  assert.deepEqual([...GOAL_STATUSES], ['active', 'achieved', 'abandoned'], '状态三档，没有第四种结局')
+  assert.deepEqual([...GOAL_STATUSES], ['active', 'paused', 'needs-review', 'achieved', 'abandoned', 'failed'], '六档：三种未结项、三种已结项')
+  assert.deepEqual([...OPEN_GOAL_STATUSES], ['active', 'paused', 'needs-review'], '未结项三档')
+  assert.deepEqual([...CLOSED_GOAL_STATUSES], ['achieved', 'abandoned', 'failed'], '已结项三档')
   assert.throws(() => GOAL_SCHEMA.parse({ ...active, growthLine: 'mind' }), /growthLine 只允许/u)
   assert.throws(() => GOAL_SCHEMA.parse({ ...active, status: 'done' }), /status 只允许/u)
   assert.throws(() => GOAL_SCHEMA.parse({ ...active, score: 1 }), /不接受字段 "score"/u)
@@ -362,4 +372,78 @@ test('lateNight: 23:40 flagged, 23:00 and 12:00 not, and the line follows sleepB
   assert.equal(lateNightOf(halfTen, config), false, '没改之前 22:30 还不过 23:30 的线')
   assert.equal(lateNightOf(halfTen, earlier), true, '睡线改到 22:00，22:30 就过线')
   assert.equal(lateNightOf({}, config), false, '没有 time 就不判')
+})
+
+test('暂停 / 恢复 / 待评估：都不释放名额，也都不是结项', () => {
+  const row = goalOf(ev(1), { now: FIXED })
+
+  // 暂停：活着的，只是不动。
+  const paused = pauseGoal([row], row.goalId, { at: FIXED })
+  assert.equal(paused.changed, true)
+  assert.equal(paused.goal.status, 'paused')
+  assert.equal(paused.goal.closedAt, null, '暂停不是结项，不带结项痕')
+  // 幂等：再暂停一次不报错、不改动。
+  assert.equal(pauseGoal(paused.records, row.goalId, { at: FIXED }).changed, false)
+
+  // 恢复。
+  const resumed = resumeGoal(paused.records, row.goalId, { at: FIXED })
+  assert.equal(resumed.goal.status, 'active')
+  assert.equal(resumeGoal(resumed.records, row.goalId, { at: FIXED }).changed, false, '已在走就是空操作')
+
+  // 待评估：从 active 或 paused 都能进。
+  const flagged = reviewGoal([row], row.goalId, { at: FIXED })
+  assert.equal(flagged.goal.status, 'needs-review')
+  assert.equal(flagged.goal.closedAt, null)
+  assert.equal(reviewGoal(paused.records, row.goalId, { at: FIXED }).goal.status, 'needs-review')
+  // 待评估也能恢复。
+  assert.equal(resumeGoal(flagged.records, row.goalId, { at: FIXED }).goal.status, 'active')
+
+  // 已结项的不能再暂停 / 恢复 / 标待评估。
+  const done = achieveGoal([row], row.goalId, { at: FIXED })
+  assert.throws(() => pauseGoal(done.records, row.goalId, { at: FIXED }), /只有 active 目标能暂停/u)
+  assert.throws(() => resumeGoal(done.records, row.goalId, { at: FIXED }), /只有 paused \/ needs-review 能恢复/u)
+  assert.throws(() => reviewGoal(done.records, row.goalId, { at: FIXED }), /只有 active \/ paused 能标为待评估/u)
+})
+
+test('暂停占名额：否则「暂停」会变成绕过上限的后门', () => {
+  const first = goalOf(ev(1), { now: FIXED })
+  const paused = pauseGoal([first], first.goalId, { at: FIXED }).records
+  // 顶层已有一个 paused，再登记四个 active 就到 5；第六个必须被拒。
+  const four = [2, 3, 4, 5].reduce((acc, seq) => registerGoal(acc, ev(seq), { now: FIXED }).records, paused)
+  assert.equal(four.filter(row => OPEN_GOAL_STATUSES.includes(row.status) && row.parentId === null).length, 5)
+  assert.throws(() => registerGoal(four, ev(6), { now: FIXED }), /上限|最多|≤5|5 个/u, '暂停的那个仍占名额')
+})
+
+test('失败与放弃是两件事：一个自己叫停，一个没做到', () => {
+  const row = goalOf(ev(1), { now: FIXED })
+  const failed = failGoal([row], row.goalId, { at: FIXED, reason: '练了三个月没达标' })
+  assert.equal(failed.goal.status, 'failed')
+  assert.equal(failed.goal.closeReason, '练了三个月没达标')
+  assert.equal(failed.goal.achievedBy, null)
+  assert.throws(() => failGoal([row], row.goalId, { at: FIXED }), /failed 必须带 reason/u)
+
+  // 结项是终点：failed 不能再结一次。
+  assert.throws(() => achieveGoal(failed.records, row.goalId, { at: FIXED }), /已结项/u)
+  assert.throws(() => abandonGoal(failed.records, row.goalId, { at: FIXED, reason: 'x' }), /已结项/u)
+  // 重复标 failed 是空操作。
+  assert.equal(failGoal(failed.records, row.goalId, { at: FIXED, reason: 'x' }).changed, false)
+})
+
+test('达成区分「用户声称」与「系统验证」', () => {
+  const row = goalOf(ev(1), { now: FIXED })
+  // 不写就是用户声称——系统不会替用户宣称验证过。
+  assert.equal(achieveGoal([row], row.goalId, { at: FIXED }).goal.achievedBy, 'user')
+  assert.equal(achieveGoal([row], row.goalId, { at: FIXED, achievedBy: 'system' }).goal.achievedBy, 'system')
+  // 乱写按 user 算，不静默接受一个不存在的认定方。
+  assert.equal(achieveGoal([row], row.goalId, { at: FIXED, achievedBy: 'ai' }).goal.achievedBy, 'user')
+
+  // schema 层面：achieved 必须说明是谁认定的；非 achieved 不许带。
+  assert.throws(
+    () => GOAL_SCHEMA.parse({ ...row, status: 'achieved', closedAt: FIXED.toISOString(), closeReason: null }),
+    /achievedBy/u,
+  )
+  assert.throws(
+    () => GOAL_SCHEMA.parse({ ...row, achievedBy: 'user' }),
+    /active 目标不能带 achievedBy/u,
+  )
 })
