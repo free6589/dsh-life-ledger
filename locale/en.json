@@ -2,5 +2,27 @@
   "meta": {
     "title": "Life ledger",
     "description": "Adds a per-session switch to the session header. While it is on, a compact framework summary (identity, duties, quota logic, record discipline, the no-punishment principle, reminder style) is injected into the system prompt, and every user message and assistant reply is folded into a classified ledger — ten top categories split into subtypes plus a per-category fallback (weigh, trend, breakfast, water, dials, attendance, hold, confess, penalty …) with structured fields (weight value, meal type, dial count, bed time, days held, confessed-vs-caught, score balance), the source role, `about`, a methodology version and the source event id. Three layers: cross-session accumulation (one small local storageDomain, written after each durable turn end, read with scope: \"global\"), a long-term profile (conclusions only — latest weight and trend, quota state machine, violation counts, health flags — injected as a conclusion block) and methodology versioning (frameworkVersion on every record, a versions table keeping each generation's framework snapshot, a version filter on the tool). Off by default: a new session opens its ledger only when the user runs /life-ledger on, or when the session starts in a directory listed in Config.autoOnDirs (the default list is empty). Without a mounted storageDomain the plugin degrades to session-only derivation and says why. The switch is user-only: it writes /life-ledger on|off into the session log, so reopening or forking the session restores the same state and no agent tool can flip it. The injected framework comes from a persona preset — secretary by default, the optional ledger-dom preset carries the ownership framing. Classification keywords, the routine/weight/quota baselines, the framework version and the framework text are configuration; the full methodology and the version-bump flow stay in docs/METHOD.md. Settings has two entry points (a first-level section at order 16 and a Plugins tab at order 20) rendering one shared form of machine configuration only, five cards: master status (read-only), cross-session store (switch + auto-on directory list, add with + / delete inline), remote export (switch / URL / seal mode), the desk panel (deskPanel switch) and the full rulebook (one-line pointer to docs/METHOD.md); an advanced collapsible area (closed by default; changes require a version bump) holds the classification keyword tables, the six injected framework parts, captured roles and the METHOD path. The routine/weight/quota baselines are rules and change in the conversation, not on this page; the fallback model, record capacity and the remote timeout/queue/key path are internal parameters whose config keys are kept but not rendered. Writes go through ctx.configForms over the life-ledger settings namespace."
-  }
+  },
+  "desk.brain.title": "Brain",
+  "desk.brain.note": "Four blocks: how the system reads you, where your goals stand, what it wants to do, and whether each part is moving. All read-only — correct a cognition in the conversation.",
+  "desk.brain.status": "Status",
+  "desk.brain.facts": "Memory: facts",
+  "desk.brain.cognitions": "Cognition: judgements",
+  "desk.brain.goals": "Goals: running",
+  "desk.brain.actions": "Action: records",
+  "desk.brain.confirmed": "confirmed",
+  "desk.brain.inferred": "inferred",
+  "desk.brain.hypothesis": "hypothesis",
+  "desk.brain.active": "running",
+  "desk.brain.paused": "paused",
+  "desk.brain.review": "needs review",
+  "desk.brain.achieved": "achieved",
+  "desk.brain.failed": "failed",
+  "desk.brain.dropped": "dropped",
+  "desk.brain.overdue": "overdue",
+  "desk.brain.closing": "closing",
+  "desk.brain.stalled": "stalled",
+  "desk.brain.drift": "Drift",
+  "desk.brain.candidates": "Proposed actions (not executed)",
+  "desk.brain.source": "The Host computes this live (/life-ledger desk-json); this page only lays it out."
 }

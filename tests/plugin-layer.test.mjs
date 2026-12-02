@@ -145,3 +145,37 @@ test('the default persona is still the neutral secretary', () => {
   assert.equal(persona.id, 'secretary')
   assert.ok(!JSON.stringify(persona.framework).includes('狗'), '默认预设不带主从角色')
 })
+
+test('locale: 中英文键必须一一对应，漏键会让界面直接显示原始 key', () => {
+  const zh = JSON.parse(read('locale/zh.json'))
+  const en = JSON.parse(read('locale/en.json'))
+
+  /** 把嵌套字典摊平成 `a.b.c` → 值。 */
+  function flatten(value, prefix = '', out = {}) {
+    for (const [key, inner] of Object.entries(value ?? {})) {
+      const path = prefix === '' ? key : `${prefix}.${key}`
+      if (inner !== null && typeof inner === 'object' && !Array.isArray(inner)) flatten(inner, path, out)
+      else out[path] = inner
+    }
+    return out
+  }
+
+  const zhFlat = flatten(zh)
+  const enFlat = flatten(en)
+  const zhKeys = new Set(Object.keys(zhFlat))
+  const enKeys = new Set(Object.keys(enFlat))
+
+  // 漏键不是"少一句话"——界面会直接把 `desk.brain.title` 这种 key 印出来给人看。
+  const missingInEn = [...zhKeys].filter(key => !enKeys.has(key))
+  const missingInZh = [...enKeys].filter(key => !zhKeys.has(key))
+  assert.deepEqual(missingInEn, [], `en.json 缺这些键：${missingInEn.join(', ')}`)
+  assert.deepEqual(missingInZh, [], `zh.json 缺这些键：${missingInZh.join(', ')}`)
+
+  // 两边都不许有空值：空的占位等于把 key 印出来。
+  for (const [key, value] of Object.entries(zhFlat)) {
+    assert.equal(typeof value === 'string' && value.trim() !== '', true, `zh.${key} 是空的`)
+  }
+  for (const [key, value] of Object.entries(enFlat)) {
+    assert.equal(typeof value === 'string' && value.trim() !== '', true, `en.${key} 是空的`)
+  }
+})

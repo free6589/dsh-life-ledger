@@ -1553,7 +1553,7 @@ window.__ModuleLoader__.load({
      * @returns {object} React 树。
      */
     function LifeLedgerDeskPanel(props) {
-      const { t, useSessions, readDesk, form } = props
+      const { t, useSessions, readDesk, readBrain, form } = props
       // 账桌面板开关（Config.deskPanel）：关掉时整页不显示账，只说明它被关了。
       // 判定放在所有 hooks 之前，但不在它们中间提前 return——React 的 hook 顺序
       // 必须跨渲染稳定，所以 `deskOn` 只在最后的返回值上做选择。
@@ -1565,10 +1565,15 @@ window.__ModuleLoader__.load({
         ? useSessions(state => (state !== undefined && Array.isArray(state.ids) && state.ids.length > 0 ? state.ids[0] : undefined))
         : undefined
       const [phase, setPhase] = React.useState({ status: 'idle', text: '', error: null })
+      // 大脑视图：结构化数据（desk-json）。与正文那一路各自加载、各自失败——
+      // JSON 通道坏了不该让文字账桌也变空白。
+      const [brain, setBrain] = React.useState({ status: 'idle', data: null, error: null })
       // 注入面是父级每次渲染现拼的一份对象，`readDesk` 的引用不保证跨渲染不变。放进
       // ref 里取，effect 就只跟会话走——否则父级每渲染一次就查一次账，等于自己刷自己。
       const readLatest = React.useRef(readDesk)
       readLatest.current = readDesk
+      const readBrainLatest = React.useRef(readBrain)
+      readBrainLatest.current = readBrain
       const alive = React.useRef(true)
       React.useEffect(() => {
         alive.current = true
@@ -1594,7 +1599,27 @@ window.__ModuleLoader__.load({
           },
         )
       }
+      /** 拉结构化数据。失败只记在自己那一路，不污染文字账桌。 */
+      const loadBrain = () => {
+        if (typeof sessionId !== 'string' || sessionId === '') {
+          setBrain({ status: 'empty', data: null, error: null })
+          return
+        }
+        setBrain(previous => ({ status: 'loading', data: previous.data, error: null }))
+        Promise.resolve(readBrainLatest.current(sessionId)).then(
+          result => {
+            if (!alive.current) return
+            if (result !== undefined && result.ok === true) setBrain({ status: 'ready', data: result.data ?? null, error: null })
+            else setBrain({ status: 'failed', data: null, error: String((result && result.error) ?? '?') })
+          },
+          error => {
+            if (!alive.current) return
+            setBrain({ status: 'failed', data: null, error: String(error && error.message ? error.message : error) })
+          },
+        )
+      }
       React.useEffect(load, [sessionId])
+      React.useEffect(loadBrain, [sessionId])
 
       const blocks = parseDesk(phase.text)
       const reading = phase.status === 'idle' || phase.status === 'loading'
@@ -1660,6 +1685,71 @@ window.__ModuleLoader__.load({
         children,
       )
 
+      // ── 大脑视图 ──────────────────────────────────────────────
+      // 四块，各自成段：认知 / 目标 + 偏差 / 行动 / 状态。数据来自 `desk-json`，
+      // 与上面那份文字账桌互不影响——一路坏了另一路照样显示。
+      const raw = brain.data
+      const brainRow = (key, main, meta) => h('div', { key, style: DESK_STYLE.caseRow, 'data-cl-brain': key },
+        h('div', { style: DESK_STYLE.caseHead },
+          h('span', { style: DESK_STYLE.oweContent }, main),
+          meta === undefined ? null : h('span', { style: DESK_STYLE.kind }, meta)))
+
+      const cognitionRows = Array.isArray(raw && raw.cognitions) ? raw.cognitions : []
+      const goalRows = Array.isArray(raw && raw.goals) ? raw.goals : []
+      const driftRows = Array.isArray(raw && raw.drifts) ? raw.drifts : []
+      const candidateRows = Array.isArray(raw && raw.candidates) ? raw.candidates : []
+      const actionRows = Array.isArray(raw && raw.actions) ? raw.actions : []
+      const brainStats = (raw && raw.stats) || {}
+
+      const cognitionKind = kind => (kind === 'confirmed' ? t('desk.brain.confirmed') : kind === 'hypothesis' ? t('desk.brain.hypothesis') : t('desk.brain.inferred'))
+
+      const brainSections = h('div', { style: DESK_STYLE.page, 'data-cl-surface': 'brain' },
+        h('div', { style: DESK_STYLE.head },
+          h('h2', { style: DESK_STYLE.title }, t('desk.brain.title')),
+          h('button', { type: 'button', style: DESK_STYLE.button, 'data-cl-action': 'brain-refresh', onClick: loadBrain }, t('desk.refresh')),
+        ),
+        h('p', { style: DESK_STYLE.note }, t('desk.brain.note')),
+        brain.error === null ? null : h('p', { style: DESK_STYLE.status, role: 'status' }, brain.error),
+        brain.status === 'idle' || brain.status === 'loading'
+          ? h('p', { style: DESK_STYLE.note }, t('desk.loading'))
+          : null,
+        // 状态：四个引擎各一句。
+        block('state', 'desk.brain.status',
+          h('div', { style: DESK_STYLE.score },
+            h('p', { style: DESK_STYLE.line }, `${t('desk.brain.facts')} ${String(brainStats.facts ?? 0)}`),
+            h('p', { style: DESK_STYLE.line }, `${t('desk.brain.cognitions')} ${String(cognitionRows.length)}`),
+            h('p', { style: DESK_STYLE.line }, `${t('desk.brain.goals')} ${String(goalRows.filter(goal => goal.status === 'active' || goal.status === 'paused' || goal.status === 'needs-review').length)}`),
+            h('p', { style: DESK_STYLE.line }, `${t('desk.brain.actions')} ${String(actionRows.length)}`))),
+        // 认知：推断不是事实，每条标成色。
+        block('cognition', 'desk.brain.cognitions', cognitionRows.length === 0
+          ? emptyOf('cognition')
+          : h('div', { style: DESK_STYLE.rows }, cognitionRows.map((item, index) =>
+            brainRow(`cog-${index}`, String(item.statement ?? ''), cognitionKind(item.kind))))),
+        // 目标：树（缩进表示层级）+ 偏差。
+        block('goal', 'desk.brain.goals', goalRows.length === 0
+          ? emptyOf('goal')
+          : h('div', { style: DESK_STYLE.rows }, goalRows.map((goal, index) => {
+            const depth = Number.isInteger(goal.depth) ? goal.depth : 0
+            const mark = goal.status === 'active' ? t('desk.brain.active')
+              : goal.status === 'achieved' ? t('desk.brain.achieved')
+                : goal.status === 'paused' ? t('desk.brain.paused')
+                  : goal.status === 'needs-review' ? t('desk.brain.review')
+                    : goal.status === 'failed' ? t('desk.brain.failed') : t('desk.brain.dropped')
+            return brainRow(`goal-${index}`, `${'　'.repeat(depth)}${String(goal.title ?? '')}`, mark)
+          }))),
+        driftRows.length === 0 ? null : block('drift', 'desk.brain.drift',
+          h('div', { style: DESK_STYLE.rows }, driftRows.map((row, index) =>
+            brainRow(`drift-${index}`, `${String(row.title ?? '')}：${String(row.detail ?? '')}`,
+              row.kind === 'overdue' ? t('desk.brain.overdue')
+                : row.kind === 'closing' ? t('desk.brain.closing') : t('desk.brain.stalled'))))),
+        // 行动：候选是建议，记录是做过的事。两者分开摆，别让人以为是同一件事。
+        block('candidate', 'desk.brain.candidates', candidateRows.length === 0
+          ? emptyOf('candidate')
+          : h('div', { style: DESK_STYLE.rows }, candidateRows.map((item, index) =>
+            brainRow(`cand-${index}`, String(item.reason ?? ''), `[${String(item.level ?? 'L1')}]`)))),
+        h('p', { style: DESK_STYLE.note }, t('desk.brain.source')),
+      )
+
       const normalDesk = h('div', { style: DESK_STYLE.page, 'data-cl-surface': 'desk' },
         h('div', { style: DESK_STYLE.head },
           h('h2', { style: DESK_STYLE.title }, t('desk.title')),
@@ -1696,7 +1786,13 @@ window.__ModuleLoader__.load({
           h('p', { style: DESK_STYLE.note }, t('desk.disabled')),
         )
       }
-      return normalDesk
+      // 两块都要：文字账桌是"我欠什么"，大脑视图是"系统怎么理解我"。
+      // 用一个开关切的不是显示与否，而是先看哪一块；两块都在页面上，滚动可达。
+      return h('div', { style: DESK_STYLE.page, 'data-cl-surface': 'desk-stack' },
+        brainSections,
+        h('hr', { style: { border: 'none', borderTop: '1px solid var(--dsw-alias-line-default, currentColor)', opacity: 0.2, margin: '20px 0' } }),
+        normalDesk,
+      )
     }
 
     /** 侧边栏那列的图标：与设置页同一张账页，缩小到 16px。 */
@@ -1834,6 +1930,30 @@ window.__ModuleLoader__.load({
           // 账桌是否出现由 Config.deskPanel 决定。设置镜像没挂载
           // 时读不到值，按默认开着处理——账桌是只读面板，宁可多显示也不误收。
           form,
+          /**
+           * 请宿主给一份结构化的账桌数据（`desk-json`）。
+           *
+           * 为什么走同一个命令通道：插件能拿到的通道就这一条。宿主把 JSON 塞在
+           * `text` 里（前缀 `__JSON__`），这里剥掉前缀再解析。解析不了就当失败——
+           * 宁可显示"读不出来"，也不要把半截 JSON 当数据显示。
+           *
+           * @param {string} sessionId - 读哪个会话。
+           * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+           */
+          readBrain: async (sessionId) => {
+            try {
+              const result = await ctx.remote.commands.execute(sessionId, '/life-ledger desk-json', [])
+              if (!result.ok) return { ok: false, error: `${result.error.message} (${result.error.code})` }
+              if (result.value === undefined) return { ok: false, error: 'unknown command: /life-ledger desk-json' }
+              const outcome = result.value.result === undefined ? result.value : result.value.result
+              if (outcome.kind === 'error') return { ok: false, error: String(outcome.text ?? '') }
+              const text = String(outcome.text ?? '')
+              if (!text.startsWith('__JSON__')) return { ok: false, error: '宿主没返回结构化数据' }
+              return { ok: true, data: JSON.parse(text.slice('__JSON__'.length)) }
+            } catch (error) {
+              return { ok: false, error: String(error && error.message ? error.message : error) }
+            }
+          },
           /**
            * 请宿主念一遍账桌。
            * @param {string} sessionId - 念哪一桌（最近一个会话）。
