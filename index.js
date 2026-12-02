@@ -48,7 +48,8 @@ import { createMemoryBridge } from './lib/memory.js'
 import { createProfileMemo, profileLines } from './lib/profile.js'
 import { renderSection } from './lib/section.js'
 import { CASE_TYPES, CASE_TYPE_LABELS, createVerdictStore } from './lib/verdicts.js'
-import { activeCognitions, deriveCognitions, renderCognitionBlock } from './lib/cognition.js'
+import { activeCognitions, cognitionIdOf, deriveCognitions, renderCognitionBlock } from './lib/cognition.js'
+import { applyDispositions, dispositionOf } from './lib/cognition-ledger.js'
 import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
 import { findConflicts } from './lib/facts.js'
@@ -396,6 +397,9 @@ export const TASK_TOOL_NAME = 'life_ledger_task'
 
 /** 目标查询工具名。只读：登记与结项仍走命令与设置页。 */
 export const GOAL_TOOL_NAME = 'life_ledger_goal'
+
+/** 认知查询/纠正工具名。 */
+export const COGNITION_TOOL_NAME = 'life_ledger_cognition'
 
 /** 四个 action。没有第五个——撤销不在本系统里。 */
 export const TASK_ACTIONS = Object.freeze(['register', 'complete', 'amend', 'list'])
@@ -1328,6 +1332,21 @@ export async function apply(ctx, rawConfig) {
    * L4 要当场批准——两者默认都不开，这是刻意的：这个插件是给人管自己的，
    * 不是给人替自己做决定的。
    */
+  /**
+   * 认知纠正簿（内存态）。
+   *
+   * 只存"哪条判断被怎么处置了"，不存判断正文——正文由事实派生，存两处只会带来
+   * 两套说法。重启后簿子是空的（用户得重新驳回一次），这是刻意的：驳回是人对
+   * 具体判断的反应，跨重启保留一条"你以前不认这个"反而容易错怪。
+   */
+  const cognitionBook = new Map()
+
+  /** 把当前认知按纠正簿过滤/改写。 */
+  const correctCognitions = (items, now) => {
+    const entries = [...cognitionBook.values()]
+    return entries.length === 0 ? items : applyDispositions(items, entries, { now })
+  }
+
   const actionLog = createActionLog({ limit: 500, now: () => new Date() })
   const executor = createExecutor({
     log: actionLog,
@@ -1546,7 +1565,9 @@ export async function apply(ctx, rawConfig) {
     try {
       const conflicts = findConflicts(facts)
       const items = deriveCognitions(facts, { now: new Date(), conflicts })
-      const live = activeCognitions(items, { now: new Date() })
+      // 用户驳回过的先按簿子过滤掉，再算"当前有效"。
+      const kept = correctCognitions(items, new Date())
+      const live = activeCognitions(kept, { now: new Date() })
       return renderCognitionBlock(live)
     } catch (cause) {
       ctx.logger.warn('life-ledger: 认知块这一轮渲染失败（%s）', cause instanceof Error ? cause.message : String(cause))
@@ -2044,6 +2065,106 @@ export async function apply(ctx, rawConfig) {
     })
   }
 
+  /**
+   * 认知工具：查 + 纠正。
+   *
+   * 查：只念当前有效的判断（过期的、被驳过的不出现），每条带证据 id。
+   * 纠正：reject（不再念）/ confirm（升格成用户认过的）/ pin（过期也留着）。
+   *
+   * 为什么纠正要按 id 而不是按文案匹配：认知是现算的，同一类判断每轮都是新对象；
+   * 按 id（domain + 证据集合）记住才撑得过重算。
+   */
+  let cognitionToolRegistered = false
+  const ensureCognitionTool = () => {
+    if (cognitionToolRegistered) return
+    cognitionToolRegistered = true
+    ctx.tools.register({
+      name: COGNITION_TOOL_NAME,
+      description: [
+        '查询系统当前对你的判断（每条都带证据），或纠正其中一条。',
+        'action: "list"（默认）列出当前有效判断；"reject" 驳回一条（须给 reason）；"confirm" 确认一条；"pin" 让它不因时效过期。',
+        '纠正按 cognitionId 定位——从 list 的输出里拿。判断是推断不是事实，用户可以推翻。',
+      ].join(' '),
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          action: {
+            type: 'string',
+            enum: ['list', 'reject', 'confirm', 'pin'],
+            description: 'list 查询（默认）/ reject 驳回 / confirm 确认 / pin 保留。',
+          },
+          cognitionId: {
+            type: 'string',
+            description: '要纠正的那一条的 id（action 不是 list 时必给）。',
+          },
+          reason: {
+            type: 'string',
+            description: 'reject 时必给：为什么不认这条。',
+          },
+        },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            action: { type: 'string' },
+            status: { type: 'string' },
+            cognitions: { type: 'array', items: { type: 'object', additionalProperties: true } },
+            reason: { type: 'string' },
+          },
+          required: ['action', 'status'],
+        },
+        render: (_args, value) => {
+          if (value.status !== 'ready') return `认知读不出来：${value.reason ?? '未知原因'}`
+          if (value.action !== 'list') return `已记录：${value.action}`
+          const rows = Array.isArray(value.cognitions) ? value.cognitions : []
+          if (rows.length === 0) return '现在没有能得出的判断。'
+          return rows.map((item) => {
+            const tag = item.kind === 'confirmed' ? '已确认' : item.kind === 'hypothesis' ? '待验证' : '推断'
+            return `- [${tag}] ${item.statement}（证据 ${item.evidence.length} 条，id ${item.id}）`
+          }).join('\n')
+        },
+      },
+      execute: async (args, exec) => {
+        const agent = exec.agent
+        if (agent === undefined) throw new Error(`${COGNITION_TOOL_NAME} needs a session`)
+        const action = typeof args?.action === 'string' && args.action !== '' ? args.action : 'list'
+        const now = new Date()
+        let items = []
+        try {
+          const facts = memory.factsSnapshot()
+          items = Array.isArray(facts) && facts.length > 0
+            ? deriveCognitions(facts, { now, conflicts: findConflicts(facts) })
+            : []
+        } catch (cause) {
+          return { action, status: 'unavailable', reason: cause instanceof Error ? cause.message : String(cause), cognitions: [] }
+        }
+
+        if (action === 'list') {
+          const kept = correctCognitions(items, now)
+          const live = activeCognitions(kept, { now })
+          return { action, status: 'ready', cognitions: live, reason: '' }
+        }
+
+        // 纠正：id 必须对得上一件现算出来的判断，不能凭空造。
+        const id = typeof args?.cognitionId === 'string' ? args.cognitionId.trim() : ''
+        if (id === '') return { action, status: 'refused', reason: '要纠正就得给 cognitionId', cognitions: [] }
+        const target = items.find(item => (item.id ?? cognitionIdOf(item)) === id)
+        if (target === undefined) {
+          return { action, status: 'refused', reason: `现在没有这条判断：${id}`, cognitions: [] }
+        }
+        const reason = typeof args?.reason === 'string' ? args.reason : ''
+        if (action === 'reject' && reason.trim() === '') {
+          return { action, status: 'refused', reason: '驳回必须说明为什么不认', cognitions: [] }
+        }
+        cognitionBook.set(id, dispositionOf({ cognitionId: id, disposition: action, at: now.toISOString(), reason }))
+        return { action, status: 'ready', cognitions: [], reason: '' }
+      },
+    })
+  }
+
   const ensureTaskTool = () => {
     if (taskToolRegistered) return
     taskToolRegistered = true
@@ -2179,6 +2300,7 @@ export async function apply(ctx, rawConfig) {
       // off 会话。目标工具只读——目标的状态变更不是模型能替用户拍板的。
       ensureTaskTool()
       ensureGoalTool()
+      ensureCognitionTool()
     } else restrictAgent(agent)
   }
 
