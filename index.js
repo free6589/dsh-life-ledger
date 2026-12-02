@@ -52,7 +52,7 @@ import { activeCognitions, cognitionIdOf, deriveCognitions, renderCognitionBlock
 import { applyDispositions, dispositionOf } from './lib/cognition-ledger.js'
 import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
-import { findConflicts } from './lib/facts.js'
+import { exportFacts, findConflicts } from './lib/facts.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
 
@@ -2527,8 +2527,8 @@ export async function apply(ctx, rawConfig) {
     commandRuntime = commandCtx.commands
     commandCtx.commands.register({
       name: COMMAND_NAME,
-      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`act <key>` 记下一条建议',
-      input: { hint: 'on|off|status|desk|desk-json|act <key>' },
+      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`act <key>` 记下一条建议',
+      input: { hint: 'on|off|status|desk|desk-json|export|act <key>' },
       handler: ({ agent, rawInput }) => {
         const word = rawInput.trim().toLowerCase()
         // 账桌：只读面板念的三段正文。面板拿不到本子，只把这里的抬头切段显示；
@@ -2542,6 +2542,44 @@ export async function apply(ctx, rawConfig) {
         // 为什么用命令通道而不是新开一个 RPC：插件能拿到的通道就这一条（命令注册表），
         // 客户端也只有 `ctx.remote.commands.execute`。与其另造一条需要 Host 配合的
         // 通道，不如让同一条命令多一种输出形态——`desk` 给人看，`desk json` 给界面看。
+        // 导出：`/life-ledger export [sessionId] [category]`
+        //
+        // 导出是用户权利的实现——数据是他的，要能拿走。默认导出全部可见事实
+        // （墓碑与已被取代的不给，要得显式要），产出可直接存盘的 JSON。
+        //
+        // 走命令通道的理由同 desk-json：插件只有这一条通道。前缀 `__JSON__` 让
+        // 客户端/用户知道这是机器读的。
+        if (word === 'export') {
+          const parts = rawInput.trim().split(/\s+/u).slice(1)
+          const filter = {}
+          if (parts[0] !== undefined && parts[0] !== '') filter.sessionId = parts[0]
+          if (parts[1] !== undefined && parts[1] !== '') filter.category = parts[1]
+          try {
+            const facts = memory.factsSnapshot()
+            const rows = exportFacts(Array.isArray(facts) ? facts : [], filter)
+            // 通道是纯文本，几千条事实的 JSON 会撑爆一条消息。给个上限并如实说
+            // 截到哪了——导出被静默截断等于让人以为拿到的是全部，那是最坏的一种
+            // "看起来成功"。要全量就按 sessionId / category 分开导。
+            const EXPORT_LIMIT = 500
+            const kept = rows.slice(0, EXPORT_LIMIT)
+            const payload = {
+              exportedAt: new Date().toISOString(),
+              filter,
+              count: rows.length,
+              truncated: rows.length > kept.length,
+              ...(rows.length > kept.length
+                ? { hint: `共 ${rows.length} 条，只导出了前 ${kept.length} 条；按 sessionId 或 category 分开导能拿全` }
+                : {}),
+              facts: kept,
+            }
+            return { kind: 'success', text: `__JSON__${JSON.stringify(payload)}` }
+          } catch (cause) {
+            return {
+              kind: 'error',
+              text: `导出失败：${cause instanceof Error ? cause.message : String(cause)}`,
+            }
+          }
+        }
         if (word === 'desk-json') {
           void refreshTasks()
           const state = ledgerViewOf(agent.session)
