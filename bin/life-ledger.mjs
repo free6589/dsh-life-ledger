@@ -17,6 +17,9 @@ import{  deriveProfile, profileLines } from '../lib/profile.js'
 import{  renderSection } from '../lib/section.js'
 import{  resolveConfig } from '../lib/config.js'
 import{  PERSONAS, PERSONA_IDS, termsOf } from '../lib/persona.js'
+import{  deriveCognitions, renderCognitionBlock } from '../lib/cognition.js'
+import{  discoverCandidates, renderActionBlock } from '../lib/action.js'
+import{  findConflicts } from '../lib/facts.js'
 
 function usage() {
   return [
@@ -27,6 +30,8 @@ function usage() {
     '  life-ledger profile [--persona id]             derive a profile from JSON records on stdin',
     '  life-ledger section [--persona id]             print the injected section for an empty ledger',
     '  life-ledger personas                           list persona presets',
+    '  life-ledger cognize                            derive cognitions from JSON facts on stdin',
+    '  life-ledger actions                            propose actions from JSON facts on stdin',
     '',
     'Persona ids: ' + PERSONA_IDS.join(', '),
   ].join('\n')
@@ -72,6 +77,22 @@ function main(argv) {
   }
   if (command === 'section') {
     return renderSection(config,{  active: true, records: [] })
+  }
+  if (command === 'cognize') {
+    const raw = readStdin().trim()
+    const facts = raw === '' ? [] : JSON.parse(raw)
+    if (!Array.isArray(facts)) throw new Error('cognize expects a JSON array of facts on stdin')
+    // 认知是事实的函数：改一条事实就该重算一次，所以不进库、每次现算。
+    const items = deriveCognitions(facts, { now: new Date(), conflicts: findConflicts(facts) })
+    return items.length === 0 ? '(没有能从这批事实里得出的认知)' : renderCognitionBlock(items)
+  }
+  if (command === 'actions') {
+    const raw = readStdin().trim()
+    const facts = raw === '' ? [] : JSON.parse(raw)
+    if (!Array.isArray(facts)) throw new Error('actions expects a JSON array of facts on stdin')
+    const items = deriveCognitions(facts, { now: new Date(), conflicts: findConflicts(facts) })
+    const candidates = discoverCandidates({ cognitions: items, tasks: [], now: new Date() })
+    return candidates.length === 0 ? '(没有值得提出的行动)' : renderActionBlock(candidates)
   }
   if (command === 'profile') {
     const raw = readStdin().trim()
