@@ -50,7 +50,7 @@ import { renderSection } from './lib/section.js'
 import { CASE_TYPES, CASE_TYPE_LABELS, createVerdictStore } from './lib/verdicts.js'
 import { activeCognitions, deriveCognitions, renderCognitionBlock } from './lib/cognition.js'
 import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
-import { createGoalStore } from './lib/goals.js'
+import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
 import { findConflicts } from './lib/facts.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
@@ -1613,6 +1613,13 @@ export async function apply(ctx, rawConfig) {
       }
     } catch {
       blocks.push('## 目标\n目标本还没打开。')
+    }
+    // 目标偏差：查得到的事实，不是评价。
+    try {
+      const drift = renderGoalDrift(goalDrift(goals.list(), { now: new Date() }))
+      if (drift !== '') blocks.push(drift)
+    } catch {
+      // 读不出来就不念。
     }
     // 行动：候选建议（不执行）。
     try {

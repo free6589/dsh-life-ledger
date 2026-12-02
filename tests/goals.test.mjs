@@ -20,7 +20,7 @@ import { resolveConfig } from '../lib/config.js'
 import { lateNightOf } from '../lib/fold.js'
 import {
   GOALS_DOMAIN_NAME, GOALS_DOMAIN_VERSION, GROWTH_LINES, GOAL_STATUSES, OPEN_GOAL_STATUSES, CLOSED_GOAL_STATUSES, GOAL_SCHEMA,
-  pauseGoal, resumeGoal, reviewGoal, failGoal,
+  pauseGoal, resumeGoal, reviewGoal, failGoal, goalDrift, renderGoalDrift,
   TABLE_GOALS, DOMAIN_SPEC, MAX_GOAL_DEPTH, MAX_TOP_ACTIVE, MAX_ACTIVE_PHASES,
   abandonGoal, achieveGoal, assertDomainSpec, goalIdOf, goalKey, goalOf, hardRuleIssue,
   listTree, registerGoal, summarizeProgress,
@@ -446,4 +446,98 @@ test('达成区分「用户声称」与「系统验证」', () => {
     () => GOAL_SCHEMA.parse({ ...row, achievedBy: 'user' }),
     /active 目标不能带 achievedBy/u,
   )
+})
+
+test('目标偏差：到期未结 / 临期 / 长期没动静，三档分开', () => {
+  const now = new Date('2026-06-01T00:00:00.000Z')
+  const base = goalOf(ev(1), { now: FIXED })
+  const row = (id, patch) => ({ ...base, goalId: id, ...patch })
+
+  // 到期已过，还是 active。
+  const overdue = row(goalIdOf(SESSION, 10), {
+    title: '三个月减到 65',
+    dueAt: '2026-05-01T00:00:00.000Z',
+    createdAt: '2026-02-01T00:00:00.000Z',
+  })
+  // 还有 3 天到期。
+  const closing = row(goalIdOf(SESSION, 11), {
+    title: '交稿',
+    dueAt: '2026-06-04T00:00:00.000Z',
+    createdAt: '2026-05-01T00:00:00.000Z',
+  })
+  // 挂了 60 天、没期限、没子目标。
+  const stalled = row(goalIdOf(SESSION, 12), {
+    title: '学吉他',
+    dueAt: null,
+    createdAt: '2026-04-01T00:00:00.000Z',
+  })
+
+  const drifts = goalDrift([overdue, closing, stalled], { now })
+  assert.equal(drifts.length, 3)
+  assert.equal(drifts[0].kind, 'overdue', '最严重的排最前')
+  assert.equal(drifts[0].days, 31)
+  assert.equal(drifts[1].kind, 'closing')
+  assert.equal(drifts[1].days, 3)
+  assert.equal(drifts[2].kind, 'stalled')
+  assert.equal(drifts[2].days, 61)
+
+  // 没有偏差就不报。
+  const healthy = row(goalIdOf(SESSION, 13), {
+    title: '还有半年',
+    dueAt: '2026-12-01T00:00:00.000Z',
+    createdAt: '2026-05-30T00:00:00.000Z',
+  })
+  assert.deepEqual(goalDrift([healthy], { now }), [])
+
+  assert.throws(() => goalDrift([healthy], {}), /时间源|now/u, '不给时间就抛，不偷看钟')
+})
+
+test('目标偏差：暂停的不算漂移，待评估的不重复报警', () => {
+  const now = new Date('2026-06-01T00:00:00.000Z')
+  const base = goalOf(ev(1), { now: FIXED })
+  const overdue = {
+    ...base,
+    goalId: goalIdOf(SESSION, 20),
+    title: '早就到期',
+    dueAt: '2026-01-01T00:00:00.000Z',
+  }
+
+  // active：报。
+  assert.equal(goalDrift([overdue], { now }).length, 1)
+  // paused：不报——暂停是主人的决定，不是跑偏。
+  const paused = { ...overdue, status: 'paused' }
+  assert.deepEqual(goalDrift([paused], { now }), [])
+  // needs-review：不报——它已经在等人看了。
+  const flagged = { ...overdue, status: 'needs-review' }
+  assert.deepEqual(goalDrift([flagged], { now }), [])
+})
+
+test('目标偏差：有子目标在走的顶层目标不算「长期没动静」', () => {
+  const now = new Date('2026-06-01T00:00:00.000Z')
+  const base = goalOf(ev(1), { now: FIXED })
+  const top = {
+    ...base,
+    goalId: goalIdOf(SESSION, 30),
+    title: '大目标',
+    dueAt: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  }
+  // 没有子目标：报。
+  assert.equal(goalDrift([top], { now }).some(item => item.kind === 'stalled'), true)
+  // 有一个在走的子目标：不报——它还在推进。
+  const child = { ...base, goalId: goalIdOf(SESSION, 31), parentId: top.goalId, title: '阶段一', dueAt: null }
+  assert.deepEqual(goalDrift([top, child], { now }), [])
+  // 子目标也暂停了：那顶层确实没动静，报。
+  // （注意 createdAt 要早于 now，否则顶层根本进不了 stalled 判断。）
+  const pausedChild = { ...child, status: 'paused', createdAt: '2026-02-01T00:00:00.000Z' }
+  assert.equal(goalDrift([top, pausedChild], { now }).some(item => item.kind === 'stalled'), true)
+})
+
+test('目标偏差：渲染只念查得到的事实，不评价', () => {
+  assert.equal(renderGoalDrift([]), '')
+  const text = renderGoalDrift([
+    { goalId: 'g1', title: '减到 65', kind: 'overdue', days: 31, detail: '到期已过 31 天，目标还是「在走」' },
+  ])
+  assert.match(text, /目标偏差（查得到的事实，不是评价）/u)
+  assert.match(text, /\[到期未结\] 减到 65/u)
 })
