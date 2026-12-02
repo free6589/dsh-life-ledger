@@ -307,3 +307,21 @@ test('主题域表覆盖契约：无重复、分组成员都在表内', () => {
   assert.equal(new Set(COGNITION_KINDS).size, COGNITION_KINDS.length)
   assert.deepEqual([...COGNITION_KINDS], ['confirmed', 'inferred', 'hypothesis'])
 })
+
+test('性能：1000 条事实的派生在 50ms 内跑完（够每轮现算，不需要持久化缓存）', () => {
+  // 认知是事实的函数，所以每轮现算而不是存盘——存盘只会带来「认知说 A、事实说 B」
+  // 两个人各说一套的局面。这条守着那个决定的成本上限：现算必须便宜。
+  const facts = []
+  for (let i = 0; i < 1000; i += 1) {
+    facts.push(fact(`f_${i}`, {
+      time: new Date(Date.parse('2026-01-01T00:00:00.000Z') + i * 3600000).toISOString(),
+      category: ['weight', 'diet', 'sleep', 'violation', 'work'][i % 5],
+      fields: { valueKg: 60 + (i % 20) },
+    }))
+  }
+  const started = process.hrtime.bigint()
+  const items = deriveCognitions(facts, { now: NOW })
+  const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6
+  assert.ok(Array.isArray(items))
+  assert.ok(elapsedMs < 50, `1000 条事实派生用了 ${elapsedMs.toFixed(1)}ms，超过 50ms 就该重新考虑缓存策略`)
+})
