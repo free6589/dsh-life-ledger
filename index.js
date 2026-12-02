@@ -49,7 +49,7 @@ import { createProfileMemo, profileLines } from './lib/profile.js'
 import { renderSection } from './lib/section.js'
 import { CASE_TYPES, CASE_TYPE_LABELS, createVerdictStore } from './lib/verdicts.js'
 import { activeCognitions, deriveCognitions, renderCognitionBlock } from './lib/cognition.js'
-import { discoverCandidates, renderActionBlock } from './lib/action.js'
+import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
 import { createGoalStore } from './lib/goals.js'
 import { findConflicts } from './lib/facts.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
@@ -1320,6 +1320,20 @@ export async function apply(ctx, rawConfig) {
   const verdicts = createVerdictStore({ now: () => new Date(), logger: ctx.logger })
   // 目标本是第四张本子：自己的域、自己的代际。与记忆开关无关——库关了目标还在。
   const goals = createGoalStore({ now: () => new Date(), logger: ctx.logger })
+  /**
+   * 行动账与执行器。
+   *
+   * 账是内存态的（有界、幂等、留痕）；执行器把授权判定与真正干活串起来。
+   * 默认只放行 L0–L2：L0 只读、L1 建议、L2 建任务与提醒。L3 要登记范围，
+   * L4 要当场批准——两者默认都不开，这是刻意的：这个插件是给人管自己的，
+   * 不是给人替自己做决定的。
+   */
+  const actionLog = createActionLog({ limit: 500, now: () => new Date() })
+  const executor = createExecutor({
+    log: actionLog,
+    allowed: ['L0', 'L1', 'L2'],
+    now: () => new Date(),
+  })
 
   /**
    * 这一轮模型报上来的当场裁决（`caseType` 等四格），按会话存。
@@ -2325,8 +2339,8 @@ export async function apply(ctx, rawConfig) {
     commandRuntime = commandCtx.commands
     commandCtx.commands.register({
       name: COMMAND_NAME,
-      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚，只读）',
-      input: { hint: 'on|off|status' },
+      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`act <key>` 记下一条建议',
+      input: { hint: 'on|off|status|desk|act <key>' },
       handler: ({ agent, rawInput }) => {
         const word = rawInput.trim().toLowerCase()
         // 账桌：只读面板念的三段正文。面板拿不到本子，只把这里的抬头切段显示；
@@ -2352,6 +2366,52 @@ export async function apply(ctx, rawConfig) {
           // 一个能改状态的入口。
           const brain = brainText()
           return { kind: 'success', text: `${note}${desk}\n${stale}${brain === '' ? '' : `\n\n${brain}`}` }
+        }
+        // 执行一条已提出的建议：`/life-ledger act <actionKey>`。
+        //
+        // 只认账上真的提出过的那一条（先 discoverCandidates 现算一遍，再按 key 找），
+        // 所以不能凭手打一个 key 就凭空执行。级别由那条建议自己带着——现在是 L1/L2，
+        // 也就是"问一句"或"建个差事"，都不是不可逆的事。
+        if (word.startsWith('act')) {
+          const key = rawInput.trim().slice(3).trim()
+          if (key === '') return { kind: 'error', text: '用法：/life-ledger act <actionKey>（先跑 /life-ledger desk 看有哪些）' }
+          void refreshTasks()
+          const candidates = discoverCandidates({
+            cognitions: (() => {
+              try {
+                const facts = memory.factsSnapshot()
+                if (!Array.isArray(facts) || facts.length === 0) return []
+                return activeCognitions(
+                  deriveCognitions(facts, { now: new Date(), conflicts: findConflicts(facts) }),
+                  { now: new Date() },
+                )
+              } catch {
+                return []
+              }
+            })(),
+            tasks: mirror.tasks,
+            now: new Date(),
+          })
+          const picked = candidates.find(item => item.actionKey === key)
+          if (picked === undefined) {
+            return { kind: 'error', text: `账上没有这条建议：${key}。跑 /life-ledger desk 看现在有哪些。` }
+          }
+          // 执行体只做"记下来"这一件事：把这条建议写进行动账，作为"已确认要跟进"。
+          // 真正改状态的动作（建差事、发提醒）走既有工具，不在这里重复实现。
+          const done = executor.run({
+            action: picked,
+            perform: () => ({ acknowledged: picked.actionKey, at: new Date().toISOString() }),
+          })
+          // 处理器是同步的：先把话说出去，账由 Promise 自己落。
+          void done.then((outcome) => {
+            if (outcome.ok !== true) {
+              ctx.logger.warn('life-ledger: 行动 %s 没成（%s）', picked.actionKey, outcome.reason)
+            }
+          })
+          return {
+            kind: 'success',
+            text: `记下了：${picked.reason}\n级别 ${picked.level}（${picked.level === 'L1' ? '建议，不动账' : '可建差事/提醒'}）。要真改状态，用对话或差事工具。`,
+          }
         }
         if (word === '' || word === 'status') {
           const state = ledgerViewOf(agent.session)

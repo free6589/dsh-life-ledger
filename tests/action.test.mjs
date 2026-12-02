@@ -9,6 +9,7 @@ import {
   actionOf,
   authorize,
   createActionLog,
+  createExecutor,
   discoverCandidates,
   renderActionBlock,
   settleAction,
@@ -219,4 +220,99 @@ test('常量表覆盖契约', () => {
   assert.equal(new Set(ACTION_STATUSES).size, ACTION_STATUSES.length)
   assert.ok(ACTION_STATUSES.includes('refused'))
   assert.ok(ACTION_STATUSES.includes('skipped'))
+})
+
+test('执行器：过闸、执行、落账一条龙', async () => {
+  const log = createActionLog()
+  const executor = createExecutor({ log, now: () => new Date(AT) })
+  let ran = 0
+  const result = await executor.run({
+    action: actionOf({ actionKey: 'ok1', level: 'L2', kind: 'create-task', reason: '建个差事', at: AT }),
+    perform: () => { ran += 1; return { taskId: 't1' } },
+  })
+  assert.equal(result.ok, true)
+  assert.equal(result.status, 'done')
+  assert.equal(ran, 1)
+  assert.equal(log.get('ok1').status, 'done')
+  assert.deepEqual(log.get('ok1').result, { taskId: 't1' })
+})
+
+test('执行器：L4 没批准就不执行，且拒绝本身也留痕', async () => {
+  const log = createActionLog()
+  const executor = createExecutor({ log, now: () => new Date(AT) })
+  let ran = 0
+  const result = await executor.run({
+    action: actionOf({ actionKey: 'del', level: 'L4', kind: 'delete', reason: '删数据', at: AT }),
+    perform: () => { ran += 1 },
+  })
+  assert.equal(result.ok, false)
+  assert.equal(result.status, 'refused')
+  assert.equal(ran, 0, '被拒的绝不能执行')
+  assert.match(result.reason, /every time/u)
+  // 拒了什么也要在账上——审计要看得见"没做的事"。
+  assert.equal(log.get('del').status, 'refused')
+})
+
+test('执行器：L4 拿到当场批准才执行', async () => {
+  const log = createActionLog()
+  const executor = createExecutor({
+    log,
+    now: () => new Date(AT),
+    approve: () => ({ by: 'user', at: AT }),
+  })
+  let ran = 0
+  const result = await executor.run({
+    action: actionOf({ actionKey: 'del2', level: 'L4', kind: 'delete', reason: '删数据', at: AT }),
+    perform: () => { ran += 1; return { deleted: true } },
+  })
+  assert.equal(result.ok, true)
+  assert.equal(ran, 1)
+})
+
+test('执行器：approve 抛错按没批准算，不放行', async () => {
+  const log = createActionLog()
+  const executor = createExecutor({
+    log,
+    now: () => new Date(AT),
+    approve: () => { throw new Error('批准通道挂了') },
+  })
+  const result = await executor.run({
+    action: actionOf({ actionKey: 'del3', level: 'L4', kind: 'delete', reason: 'x', at: AT }),
+    perform: () => 'should not run',
+  })
+  assert.equal(result.status, 'refused')
+})
+
+test('执行器：同一个 key 第二次不重复执行', async () => {
+  const log = createActionLog()
+  const executor = createExecutor({ log, now: () => new Date(AT) })
+  let ran = 0
+  const action = actionOf({ actionKey: 'once', level: 'L1', kind: 'suggest', reason: 'x', at: AT })
+  const first = await executor.run({ action, perform: () => { ran += 1 } })
+  assert.equal(first.status, 'done')
+  const second = await executor.run({ action, perform: () => { ran += 1 } })
+  assert.equal(second.status, 'skipped')
+  assert.equal(ran, 1, '只跑一次')
+})
+
+test('执行器：执行体抛错不外抛，转成 failed 记录', async () => {
+  const log = createActionLog()
+  const executor = createExecutor({ log, now: () => new Date(AT) })
+  const result = await executor.run({
+    action: actionOf({ actionKey: 'boom', level: 'L2', kind: 'remind', reason: 'x', at: AT }),
+    perform: () => { throw new Error('下游 500') },
+  })
+  assert.equal(result.ok, false)
+  assert.equal(result.status, 'failed')
+  assert.match(result.reason, /下游 500/u)
+  assert.equal(log.get('boom').status, 'failed')
+  assert.match(log.get('boom').failure, /下游 500/u)
+})
+
+test('执行器：没有执行体、没有行动、坏账都拒绝', async () => {
+  const log = createActionLog()
+  const executor = createExecutor({ log, now: () => new Date(AT) })
+  assert.equal((await executor.run({ action: null })).status, 'refused')
+  assert.equal((await executor.run({ action: actionOf({ actionKey: 'np', level: 'L1', kind: 'x', reason: '', at: AT }) })).status, 'failed')
+  assert.throws(() => createExecutor({}), /action log/u)
 })
