@@ -20,11 +20,13 @@ import {
   TABLE_TASKS, TASKS_DOMAIN_NAME, TASKS_DOMAIN_SPEC, TASKS_DOMAIN_VERSION, TASK_SCHEMA,
   TASK_STATUSES, amend, assertTasksDomainSpec, complete, createTaskBook, listBySession,
   listPending, progressByGoal, register, scanOverdue, taskIdOf, taskKey, taskOf,
+  blockersOf, listBlocked, recomputeBlocked,
 } from '../lib/tasks.js'
 import * as tasksModule from '../lib/tasks.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u
 const FIXED = new Date('2026-11-29T12:00:00.000Z')
+const TS = FIXED.toISOString()
 const config = resolveConfig({})
 
 /** One registration event, as the extraction side will hand it over. */
@@ -120,7 +122,11 @@ test('the task book declares one per-record table under life_ledger_tasks', () =
   assert.equal(TASKS_DOMAIN_SPEC.layout, 'per-record')
   assert.equal(TASKS_DOMAIN_SPEC.invalidRecords, 'backup-and-skip')
   assert.equal(TASKS_DOMAIN_SPEC.global, undefined, 'no global slot is declared')
-  assert.deepEqual([...TASK_STATUSES], ['pending', 'overdue', 'completed'], 'no revoke status exists')
+  // 四档：blocked 是「卡在上游」，不是「撤销」——差事一旦登记就没有撤销这条路。
+  assert.deepEqual([...TASK_STATUSES], ['pending', 'overdue', 'blocked', 'completed'], 'no revoke status exists')
+  for (const forbidden of ['cancelled', 'revoked', 'deleted', 'dropped']) {
+    assert.equal(TASK_STATUSES.includes(forbidden), false, `${forbidden} 不该成为一种状态`)
+  }
 })
 
 test('the domain shape check rejects what the real facility rejects', () => {
@@ -593,4 +599,80 @@ test('closing a task writes nothing but the task row and never opens a goals dom
 test('this wave leaves the projection state and record members alone', () => {
   assert.equal(STATE_VERSION, 6, 'STATE_VERSION 仍是 6')
   assert.equal(RECORD_MEMBERS.includes('goalId'), false, 'RECORD_MEMBERS 不新增键')
+})
+
+test('依赖与阻塞：上游没交就算卡住，上游交了自动放行', () => {
+  const upstreamId = '00000000-0000-4000-8000-000000000001'
+  const downstreamId = '00000000-0000-4000-8000-000000000002'
+  const upstream = {
+    ...taskOf({ sessionId: 's-1', seq: 1, taskContent: '先写提纲', deadline: null, issuedAt: TS }),
+    taskId: upstreamId,
+  }
+  const downstream = {
+    ...taskOf({ sessionId: 's-1', seq: 2, taskContent: '再写正文', deadline: null, issuedAt: TS, dependsOn: [upstreamId] }),
+    taskId: downstreamId,
+  }
+
+  // 上游没交：下游被卡住，且指名卡在谁身上。
+  const before = recomputeBlocked([upstream, downstream])
+  const blocked = before.tasks.find(row => row.taskId === downstreamId)
+  assert.equal(blocked.status, 'blocked')
+  assert.deepEqual(blocked.blockedBy, [upstreamId])
+  assert.equal(before.changed.length, 1, '只有下游变了')
+  assert.equal(listBlocked(before.tasks).length, 1)
+
+  // 上游交了：下游自动放行。
+  const doneUpstream = { ...upstream, status: 'completed', closeRecord: { at: TS, note: '交了', from: 'pending' } }
+  const after = recomputeBlocked([doneUpstream, blocked])
+  const freed = after.tasks.find(row => row.taskId === downstreamId)
+  assert.equal(freed.status, 'pending')
+  assert.equal(freed.blockedBy, null)
+  assert.equal(listBlocked(after.tasks).length, 0)
+
+  // 再跑一次是幂等的：没有变化。
+  assert.equal(recomputeBlocked(after.tasks).changed.length, 0)
+})
+
+test('依赖找不到时不当作已满足——宁可报卡住', () => {
+  const ghostId = '00000000-0000-4000-8000-0000000000ff'
+  const row = {
+    ...taskOf({ sessionId: 's-2', seq: 1, taskContent: '等一个不存在的上游', deadline: null, issuedAt: TS, dependsOn: [ghostId] }),
+  }
+  assert.deepEqual(blockersOf(row, [row]), [ghostId])
+  const result = recomputeBlocked([row])
+  assert.equal(result.tasks[0].status, 'blocked')
+})
+
+test('已核销的差事不受依赖影响', () => {
+  const ghostId = '00000000-0000-4000-8000-0000000000aa'
+  const done = {
+    ...taskOf({ sessionId: 's-3', seq: 1, taskContent: '已经交了', deadline: null, issuedAt: TS, dependsOn: [ghostId] }),
+    status: 'completed',
+    closeRecord: { at: TS, note: '交了', from: 'pending' },
+  }
+  const result = recomputeBlocked([done])
+  assert.equal(result.tasks[0].status, 'completed', '交了就是交了，上游卡不卡都改不了')
+  assert.equal(result.changed.length, 0)
+})
+
+test('阻塞状态必须指名卡在谁身上，非阻塞不许带阻塞证据', () => {
+  const id = '00000000-0000-4000-8000-0000000000bb'
+  const base = taskOf({ sessionId: 's-4', seq: 1, taskContent: 'x', deadline: null, issuedAt: TS })
+  // 自依赖被拒。
+  assert.throws(
+    () => TASK_SCHEMA.parse({ ...base, dependsOn: [base.taskId] }),
+    /cannot depend on itself/u,
+  )
+  // blocked 但没说被谁卡：拒。
+  assert.throws(
+    () => TASK_SCHEMA.parse({ ...base, status: 'blocked', blockedBy: null }),
+    /must name what blocks it/u,
+  )
+  // 没卡却带着 blockedBy：拒。
+  assert.throws(
+    () => TASK_SCHEMA.parse({ ...base, status: 'pending', blockedBy: [id] }),
+    /only a blocked task/u,
+  )
+  // 合法形状：通过。
+  assert.deepEqual(TASK_SCHEMA.parse({ ...base, status: 'blocked', blockedBy: [id] }), { ...base, status: 'blocked', blockedBy: [id] })
 })
