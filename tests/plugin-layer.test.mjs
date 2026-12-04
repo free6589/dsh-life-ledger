@@ -179,3 +179,27 @@ test('locale: 中英文键必须一一对应，漏键会让界面直接显示原
     assert.equal(typeof value === 'string' && value.trim() !== '', true, `en.${key} 是空的`)
   }
 })
+
+
+test('the desk exposes accessible brain views and preserves independent read channels', () => {
+  const source = read('client.js')
+  for (const view of ['overview', 'planning', 'cognition', 'memory', 'actions', 'audit', 'ledger']) {
+    assert.match(source, new RegExp("id: '" + view + "'"), '脑视图导航缺少 ' + view)
+  }
+  assert.match(source, /role: 'tablist'/u)
+  assert.match(source, /role: 'tab'/u)
+  assert.ok(source.includes("'aria-selected':") || source.includes('"aria-selected":'))
+  assert.ok(source.indexOf("card('roles'") < source.indexOf("groupLabel('settings.group.storage'"), '采集角色属于基础运行分组')
+  assert.ok(source.indexOf("card('deskPanel'") < source.indexOf("groupLabel('settings.group.storage'"), '账桌显示属于基础运行分组')
+  assert.ok(source.indexOf("card('injectFiles'") < source.indexOf("groupLabel('settings.group.safety'"), '注入文件属于记忆与存储分组')
+  assert.ok(source.indexOf("'data-cl-advanced': 'true'") < source.indexOf("card('categories'"), '分类关键词仍在高级配置内')
+  assert.match(source, /data-cl-metric/u)
+  assert.match(source, /task\.dependsOn/u)
+  assert.match(source, /task\.blockedBy/u)
+  assert.match(source, /goal\.dueAt/u)
+  assert.match(source, /readLatest\.current\(sessionId\)/u, '文字账桌仍从 desk 通道独立读取')
+  assert.match(source, /readBrainLatest\.current\(sessionId\)/u, '结构化大脑仍从 desk-json 通道独立读取')
+  assert.match(source, /data-cl-surface': 'desk'/u, '生活台账 tab 保留只读账桌视图')
+  assert.match(source, /ctx\.remote\.commands\.execute\(sessionId, '\/life-ledger desk-json'/u)
+  assert.match(source, /ctx\.remote\.commands\.execute\(sessionId, '\/life-ledger desk'/u)
+})

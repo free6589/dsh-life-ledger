@@ -166,7 +166,7 @@ window.__ModuleLoader__.load({
         'method.detailDocNote': '相对本插件包目录；提示词里只给解析后的绝对路径。',
 
         'advanced.title': '高级（改了要升版本号）',
-        'advanced.warning': '这里改的是口径本体：分类关键词、注入框架六段、采集角色、METHOD 路径。任何改动都要 bump frameworkVersion，旧记录不按新口径重解（流程见 docs/METHOD.md 第十四节）。',
+        'advanced.warning': '这里改的是口径本体：分类关键词、注入框架六段、方法论文档路径。任何改动都要 bump frameworkVersion，旧记录不按新口径重解（流程见 docs/METHOD.md 第十四节）。',
 
         'save': '保存',
         'revert': '还原',
@@ -207,6 +207,34 @@ window.__ModuleLoader__.load({
         'desk.case.judged': '判',
         'desk.score.balance': '余额',
         'desk.score.flow': '最近流水',
+        'section.kicker': 'LIFE LEDGER / 个人智能工作区',
+        "settings.group.dataNote": "通过会话命令导出、导入、查询和审计数据。",
+        "settings.group.data": "数据管理",
+        "settings.group.safetyNote": "预授权只定义可通过的范围，不代表自动执行。",
+        "settings.group.safety": "行动与安全",
+        "settings.group.storageNote": "管理跨会话记忆、自动开启目录和远端存储出口。",
+        "settings.group.storage": "记忆与存储",
+        "settings.group.runtimeNote": "查看运行状态，并管理账桌入口显示。",
+        "settings.group.runtime": "运行与入口",
+        'desk.brain.tagline': '记录、理解、规划与管理你的生活。',
+        'desk.brain.navigation': '大脑视图导航',
+        'desk.brain.statusLoading': '正在读取',
+        'desk.brain.statusReady': '数据已就绪',
+        'desk.brain.statusFailed': '部分数据不可用',
+        'desk.brain.refreshing': '正在刷新…',
+        'desk.brain.tabOverview': '总览',
+        'desk.brain.tabPlanning': '规划',
+        'desk.brain.tabCognition': '认知',
+        'desk.brain.tabMemory': '记忆',
+        'desk.brain.tabActions': '行动',
+        'desk.brain.tabAudit': '审计',
+        'desk.brain.tabLedger': '生活台账',
+        'desk.brain.metricFacts': '已记录事实',
+        'desk.brain.metricCognitions': '当前认知',
+        'desk.brain.metricGoals': '活跃目标',
+        'desk.brain.metricTasks': '待办任务',
+        'desk.brain.metricOverdue': '逾期任务',
+        'desk.brain.metricActions': '行动记录',
       },
       en: {
         'label': 'Life ledger',
@@ -284,7 +312,7 @@ window.__ModuleLoader__.load({
         'method.detailDocNote': 'Relative to this plugin package; the prompt only ever carries the resolved absolute path.',
 
         'advanced.title': 'Advanced (changes require a version bump)',
-        'advanced.warning': 'This is the rule body itself: classification keywords, the six injected framework parts, captured roles and the METHOD path. Any change means bumping frameworkVersion — old records are never re-judged under the new wording (the flow is in docs/METHOD.md section 14).',
+        'advanced.warning': 'This is the rule body itself: classification keywords, the six injected framework parts, and the methodology document path. Any change means bumping frameworkVersion — old records are never re-judged under the new wording (the flow is in docs/METHOD.md section 14).',
 
         'save': 'Save',
         'revert': 'Revert',
@@ -325,6 +353,34 @@ window.__ModuleLoader__.load({
         'desk.case.judged': 'Judged',
         'desk.score.balance': 'Balance',
         'desk.score.flow': 'Recent entries',
+        'section.kicker': 'LIFE LEDGER / PERSONAL INTELLIGENCE',
+        "settings.group.dataNote": "Export, import, search, and audit data through session commands.",
+        "settings.group.data": "Data management",
+        "settings.group.safetyNote": "Pre-authorization defines an allowed scope; it does not trigger execution.",
+        "settings.group.safety": "Actions and safety",
+        "settings.group.storageNote": "Manage cross-session memory, automatic directories, and remote storage.",
+        "settings.group.storage": "Memory and storage",
+        "settings.group.runtimeNote": "Review runtime status and control the ledger entry visibility.",
+        "settings.group.runtime": "Runtime",
+        'desk.brain.tagline': 'A calm space to record, understand, plan, and manage your life.',
+        'desk.brain.navigation': 'Brain view navigation',
+        'desk.brain.statusLoading': 'Reading data',
+        'desk.brain.statusReady': 'Data is ready',
+        'desk.brain.statusFailed': 'Some data is unavailable',
+        'desk.brain.refreshing': 'Refreshing…',
+        'desk.brain.tabOverview': 'Overview',
+        'desk.brain.tabPlanning': 'Planning',
+        'desk.brain.tabCognition': 'Cognition',
+        'desk.brain.tabMemory': 'Memory',
+        'desk.brain.tabActions': 'Actions',
+        'desk.brain.tabAudit': 'Audit',
+        'desk.brain.tabLedger': 'Life ledger',
+        'desk.brain.metricFacts': 'Recorded facts',
+        'desk.brain.metricCognitions': 'Current cognitions',
+        'desk.brain.metricGoals': 'Active goals',
+        'desk.brain.metricTasks': 'Open tasks',
+        'desk.brain.metricOverdue': 'Overdue tasks',
+        'desk.brain.metricActions': 'Action records',
       },
     }
 
@@ -492,25 +548,20 @@ window.__ModuleLoader__.load({
       '    remote:                # { enabled, url, timeoutMs, queueLimit, sealMode, keyPath }，远端 Graphiti 出口',
     ].join('\n')
 
-    const PAGE = {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 12,
-      padding: '2px 2px 12px',
-      color: 'var(--dsw-alias-label-primary, CanvasText)',
-      fontSize: 13,
-      lineHeight: '20px',
-    }
+    const PAGE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', alignContent: 'start', gap: 14, padding: '8px 8px 20px', width: '100%', maxWidth: 1180, margin: '0 auto', minWidth: 0, boxSizing: 'border-box', color: 'var(--dsw-alias-label-primary, CanvasText)', fontSize: 13, lineHeight: '20px' }
     const CARD = {
-      border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.32))',
-      borderRadius: 10,
-      padding: '12px 14px',
+      border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.26))',
+      borderRadius: 12,
+      padding: '15px 16px',
       background: 'var(--dsw-alias-bg-layer-1, transparent)',
+      minWidth: 0,
+      boxSizing: 'border-box',
     }
     const CARD_TITLE = {
       margin: '0 0 6px',
-      fontSize: 13,
-      fontWeight: 600,
+      fontSize: 15,
+      lineHeight: '20px',
+      fontWeight: 650,
       color: 'var(--dsw-alias-label-primary, CanvasText)',
     }
     const NOTE = {
@@ -524,16 +575,17 @@ window.__ModuleLoader__.load({
       fontWeight: 600,
       color: 'var(--dsw-alias-label-secondary, GrayText)',
     }
-    const ROW = { display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-start' }
+    const ROW = { display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start', minWidth: 0 }
     const HINT = { fontSize: 11, color: 'var(--dsw-alias-label-tertiary, GrayText)' }
+    const UI_CSS = "\n[data-cl-settings-page], [data-cl-surface=\"brain\"], [data-cl-surface=\"desk\"] { min-width: 0; }\n[data-cl-settings-page] [data-cl-card], [data-cl-settings-page] [data-cl-advanced] { min-width: 0; }\n[data-cl-settings-page] [data-cl-card=\"status\"], [data-cl-settings-page] [data-cl-advanced] { grid-column: 1 / -1; }\n[data-cl-settings-page] button, [data-cl-surface=\"brain\"] button, [data-cl-surface=\"desk\"] button { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease; }\n[data-cl-settings-page] button:not(:disabled):hover, [data-cl-surface=\"brain\"] button:not(:disabled):hover, [data-cl-surface=\"desk\"] button:not(:disabled):hover { border-color: var(--dsw-alias-label-tertiary, GrayText); }\n[data-cl-settings-page] button:focus-visible, [data-cl-settings-page] input:focus-visible, [data-cl-settings-page] select:focus-visible, [data-cl-settings-page] textarea:focus-visible, [data-cl-surface=\"brain\"] button:focus-visible, [data-cl-surface=\"desk\"] button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, Highlight); outline-offset: 2px; }\n[data-cl-settings-page] button:disabled, [data-cl-surface=\"brain\"] button:disabled, [data-cl-surface=\"desk\"] button:disabled { cursor: not-allowed; opacity: .55; }\n[data-cl-surface=\"brain\"] [role=\"tab\"][aria-selected=\"true\"] { color: var(--dsw-alias-label-primary, CanvasText); background: var(--dsw-alias-bg-layer-2, rgba(128,128,128,.1)); border-color: var(--dsw-alias-border-l2, rgba(128,128,128,.3)); }\n[data-cl-surface=\"brain\"] [role=\"tab\"]:hover:not([aria-selected=\"true\"]) { color: var(--dsw-alias-label-primary, CanvasText); }\n[data-cl-settings-page] input, [data-cl-settings-page] select, [data-cl-settings-page] textarea { max-width: 100%; }\n@media (prefers-reduced-motion: reduce) { [data-cl-settings-page] *, [data-cl-surface=\"brain\"] *, [data-cl-surface=\"desk\"] * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }\n"
 
     function inputStyle(disabled) {
       return {
         boxSizing: 'border-box',
         width: '100%',
         minWidth: 0,
-        padding: '5px 8px',
-        borderRadius: 6,
+        padding: '8px 10px',
+        borderRadius: 8,
         border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.32))',
         background: disabled
           ? 'var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.08))'
@@ -542,14 +594,15 @@ window.__ModuleLoader__.load({
           ? 'var(--dsw-alias-label-secondary, GrayText)'
           : 'var(--dsw-alias-label-primary, CanvasText)',
         font: 'inherit',
-        fontSize: 12,
-        lineHeight: '18px',
+        fontSize: 13,
+        lineHeight: '20px',
       }
     }
 
     const BUTTON = {
-      padding: '4px 10px',
-      borderRadius: 6,
+      padding: '7px 12px',
+      minHeight: 34,
+      borderRadius: 8,
       border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.32))',
       background: 'var(--dsw-alias-bg-layer-2, rgba(128, 128, 128, 0.08))',
       color: 'var(--dsw-alias-label-primary, CanvasText)',
@@ -732,7 +785,7 @@ window.__ModuleLoader__.load({
     function Card(props) {
       return h(
         'section',
-        { 'data-cl-card': props.id, style: CARD },
+        { 'data-cl-card': props.id, style: { ...CARD, gridColumn: ['categories', 'framework'].includes(props.id) ? '1 / -1' : undefined } },
         h('h3', { style: CARD_TITLE }, props.title),
         props.note === undefined ? null : h('p', { style: NOTE }, props.note),
         props.children,
@@ -837,8 +890,7 @@ window.__ModuleLoader__.load({
       const [edits, setEdits] = React.useState({})
       const [busy, setBusy] = React.useState({})
       const [outcome, setOutcome] = React.useState({})
-      // 高级折叠区默认合上：设置页只摆机器配置，关键词表、框架六段、角色、METHOD 路径
-      // 这些"改这里要升版本号"的东西收进折叠区，用户要用再展开。
+      // 高级折叠区默认合上：关键词表、框架六段与方法论文档路径会改变规则口径，展开后仍需按原机制独立保存。
       const [advancedOpen, setAdvancedOpen] = React.useState(false)
       const alive = React.useRef(true)
       React.useEffect(() => {
@@ -966,6 +1018,13 @@ window.__ModuleLoader__.load({
           : null,
       )
 
+      const groupLabel = (titleKey, noteKey) => h('div', {
+        style: { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 2, padding: '4px 4px 0', minWidth: 0 },
+        'data-cl-settings-group': titleKey,
+      },
+      h('h3', { style: { margin: 0, fontSize: 13, lineHeight: '18px', fontWeight: 650, color: 'var(--dsw-alias-label-primary, CanvasText)' } }, t(titleKey)),
+      h('p', { style: { ...NOTE, margin: 0 } }, t(noteKey)))
+
       const readOnlyRow = (extraStyle) => ({
         ...inputStyle(true),
         color: 'var(--dsw-alias-label-secondary, GrayText)',
@@ -1002,7 +1061,7 @@ window.__ModuleLoader__.load({
       const rolePaths = [['roles']]
       const memoryPaths = [['memory'], ['autoOn'], ['autoOnDirs']]
       const grantsPaths = [['actionGrants']]
-      // 注入文件单开一张卡（高级区），撤销与脏标记跟着自己那份路径走。
+      // 注入文件单独成卡，位于记忆与存储分组；撤销与脏标记跟着自己的路径走。
       const injectFilesPaths = [['injectFiles']]
       // 远端备份只展示 enabled / url / sealMode。timeoutMs、queueLimit、keyPath 是
       // 内部参数与安全考虑，配置键保留、页面不渲染。
@@ -1061,9 +1120,11 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         { 'data-cl-settings-page': props.mode === 'tab' ? 'tab' : 'section', style: PAGE },
-        h('header', null,
-          h('h2', { style: { margin: '0 0 4px', fontSize: 15, fontWeight: 600 } }, t('section.title')),
-          h('p', { style: NOTE }, t('section.intro')),
+        h('style', { 'data-cl-ui-style': 'settings' }, UI_CSS),
+        h('header', { style: { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 5, padding: '6px 4px 10px', minWidth: 0 } },
+          h('span', { style: { fontSize: 10, fontWeight: 700, letterSpacing: '0.14em', color: 'var(--dsw-alias-state-success-primary, #64816f)' } }, t('section.kicker')),
+          h('h2', { style: { margin: 0, fontSize: 25, lineHeight: '1.2', fontWeight: 650, letterSpacing: '-0.025em' } }, t('section.title')),
+          h('p', { style: { ...NOTE, margin: 0, maxWidth: 760 } }, t('section.intro')),
         ),
 
         status === 'unavailable'
@@ -1091,6 +1152,7 @@ window.__ModuleLoader__.load({
             // 镜像就绪时不占卡：正常状态就是五张主卡，没有多余的一块"可写"说明。
             : null,
 
+        groupLabel('settings.group.runtime', 'settings.group.runtimeNote'),
         // 1. 运行状态 — 只读。开关按会话生效，住在会话日志里，全局页不能摆它。
         h(Card, { id: 'status', title: t('status.title'), note: t('status.note') },
           h('div', { 'data-cl-readonly': 'switch', style: { display: 'flex', alignItems: 'center', gap: 8 } },
@@ -1101,6 +1163,32 @@ window.__ModuleLoader__.load({
           ),
         ),
 
+            card('roles', 'roles.title', 'roles.note', rolePaths, () => {
+              if (!Object.prototype.hasOwnProperty.call(edits, 'roles')) return { ops: [], invalid: [] }
+              const next = Array.isArray(edits.roles) ? edits.roles : []
+              if (next.length === 0) return { ops: [], invalid: ['roles'] }
+              return { ops: [{ op: 'set', path: ['roles'], value: next }], invalid: [] }
+            }, [
+              roleCheckbox({ t, path: 'roles', role: 'user', label: t('roles.user'), value, edits, edit, writable }),
+              roleCheckbox({ t, path: 'roles', role: 'assistant', label: t('roles.assistant'), value, edits, edit, writable }),
+            ]),
+
+
+        // 4. 账桌面板 — 开关。关掉后账桌入口与页面不再出现。
+        card('deskPanel', 'deskPanel.title', undefined, deskPanelPaths, () => {
+          const ops = []
+          const invalid = []
+          if (Object.prototype.hasOwnProperty.call(edits, 'deskPanel')) {
+            ops.push({ op: 'set', path: ['deskPanel'], value: edits.deskPanel === true })
+          }
+          return { ops, invalid }
+        }, [
+          h('div', { key: 'deskPanelFlags', style: { display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px' } },
+            booleanRow({ t, field: 'deskPanel', label: t('deskPanel.enabled'), hint: t('deskPanel.enabledNote'), value, edits, edit, writable }),
+          ),
+        ]),
+
+        groupLabel('settings.group.storage', 'settings.group.storageNote'),
         // 2. 跨会话库 — 开关 + 自动开启目录多行列表（加号添加、行内删除）。
         //    目录以数组存，空数组合法（autoOn 仍开，只是没有目录会触发自动开）。
         card('memory', 'memory.title', undefined, memoryPaths, () => {
@@ -1158,6 +1246,46 @@ window.__ModuleLoader__.load({
             }, '+'),
           ),
         ]),
+
+            card('injectFiles', 'memory.injectFiles', 'memory.injectFilesNote', injectFilesPaths, () => {
+              if (!Object.prototype.hasOwnProperty.call(edits, 'injectFiles')) return { ops: [], invalid: [] }
+              const raw = Array.isArray(edits.injectFiles) ? edits.injectFiles : []
+              const files = raw.map(file => String(file ?? '').trim()).filter(file => file !== '')
+              const bad = files.filter(file => !file.startsWith('/'))
+              if (bad.length > 0) return { ops: [], invalid: ['injectFiles'] }
+              const served = textAt(value, ['injectFiles'])
+              const servedList = Array.isArray(served) ? served : []
+              if (JSON.stringify(files) === JSON.stringify(servedList)) return { ops: [], invalid: [] }
+              return { ops: [{ op: 'set', path: ['injectFiles'], value: files }], invalid: [] }
+            }, [
+              h('div', { key: 'files', 'data-cl-file-list': 'true', style: { flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 6 } },
+                filesList().map((file, index) => h('div', { key: `${index}`, style: { display: 'flex', gap: 6, alignItems: 'center' } },
+                  h('input', {
+                    type: 'text',
+                    'data-cl-field': `injectFiles.${index}`,
+                    value: file,
+                    disabled: !writable,
+                    placeholder: t('form.empty'),
+                    onChange: event => updateFile(index, event && event.target ? event.target.value : ''),
+                    style: inputStyle(!writable),
+                  }),
+                  h('button', {
+                    type: 'button',
+                    'data-cl-file-remove': String(index),
+                    disabled: !writable,
+                    onClick: () => removeFile(index),
+                    style: BUTTON,
+                  }, '×'),
+                )),
+                h('button', {
+                  type: 'button',
+                  'data-cl-file-add': 'true',
+                  disabled: !writable,
+                  onClick: addFile,
+                  style: { ...BUTTON, alignSelf: 'flex-start' },
+                }, '+'),
+              ),
+            ]),
 
         // 3. 远端备份 — 只展示 enabled / url / sealMode。timeoutMs、queueLimit、keyPath
         //    是内部参数与安全考虑（密钥路径不摆上设置页），配置键保留、页面不渲染。
@@ -1218,20 +1346,7 @@ window.__ModuleLoader__.load({
           )),
         ]),
 
-        // 4. 账桌面板 — 开关。关掉后账桌入口与页面不再出现。
-        card('deskPanel', 'deskPanel.title', undefined, deskPanelPaths, () => {
-          const ops = []
-          const invalid = []
-          if (Object.prototype.hasOwnProperty.call(edits, 'deskPanel')) {
-            ops.push({ op: 'set', path: ['deskPanel'], value: edits.deskPanel === true })
-          }
-          return { ops, invalid }
-        }, [
-          h('div', { key: 'deskPanelFlags', style: { display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px' } },
-            booleanRow({ t, field: 'deskPanel', label: t('deskPanel.enabled'), hint: t('deskPanel.enabledNote'), value, edits, edit, writable }),
-          ),
-        ]),
-
+        groupLabel('settings.group.safety', 'settings.group.safetyNote'),
         // 5. L3 预授权范围 — 行动种类名多行列表（加号添加、行内删除）。
         //    空数组合法（= L3 全关）；登记只是允许过闸，执行仍要求可逆并留痕。
         card('grants', 'grants.title', 'grants.note', grantsPaths, () => {
@@ -1280,6 +1395,7 @@ window.__ModuleLoader__.load({
           ),
         ]),
 
+        groupLabel('settings.group.data', 'settings.group.dataNote'),
         // 6. 数据进出口 — 只读指引。导出/导回/审计都在会话命令里做，
         //    设置页不摆按钮：导出是大段 JSON，下载链路没经过浏览器验证，
         //    先把命令和上限写清楚，比摆一个没验过的按钮诚实。
@@ -1300,8 +1416,8 @@ window.__ModuleLoader__.load({
           ),
         ),
 
-        // 高级折叠区（默认合上）：改这里要升版本号的东西——分类关键词表、注入框架六段、
-        // 采集角色、METHOD 路径。设置页只摆机器配置，这些是"改了要 bump 口径"的内容。
+        // 高级折叠区（默认合上）：分类关键词表、注入框架文本与方法论文档路径。
+        // 这些内容会改变识别规则或方法口径，保留原有风险提示与独立保存机制。
         h('section', { 'data-cl-advanced': 'true', style: { border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.32))', borderRadius: 10, padding: '12px 14px', background: 'var(--dsw-alias-bg-layer-1, transparent)' } },
           h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
             h('button', {
@@ -1315,7 +1431,7 @@ window.__ModuleLoader__.load({
             ),
           ),
           h('p', { style: { ...NOTE, margin: '6px 0 0' } }, t('advanced.warning')),
-          advancedOpen ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 } },
+          advancedOpen ? h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 12, marginTop: 14, minWidth: 0 } },
             card('categories', 'categories.title', 'categories.note', categoryPaths, () => {
               const ops = []
               const invalid = []
@@ -1367,54 +1483,6 @@ window.__ModuleLoader__.load({
               onChange: event => edit(['framework', key], event && event.target ? event.target.value : ''),
               style: { ...inputStyle(!writable), resize: 'vertical', fontFamily: 'inherit' },
             })))),
-            card('roles', 'roles.title', 'roles.note', rolePaths, () => {
-              if (!Object.prototype.hasOwnProperty.call(edits, 'roles')) return { ops: [], invalid: [] }
-              const next = Array.isArray(edits.roles) ? edits.roles : []
-              if (next.length === 0) return { ops: [], invalid: ['roles'] }
-              return { ops: [{ op: 'set', path: ['roles'], value: next }], invalid: [] }
-            }, [
-              roleCheckbox({ t, path: 'roles', role: 'user', label: t('roles.user'), value, edits, edit, writable }),
-              roleCheckbox({ t, path: 'roles', role: 'assistant', label: t('roles.assistant'), value, edits, edit, writable }),
-            ]),
-            card('injectFiles', 'memory.injectFiles', 'memory.injectFilesNote', injectFilesPaths, () => {
-              if (!Object.prototype.hasOwnProperty.call(edits, 'injectFiles')) return { ops: [], invalid: [] }
-              const raw = Array.isArray(edits.injectFiles) ? edits.injectFiles : []
-              const files = raw.map(file => String(file ?? '').trim()).filter(file => file !== '')
-              const bad = files.filter(file => !file.startsWith('/'))
-              if (bad.length > 0) return { ops: [], invalid: ['injectFiles'] }
-              const served = textAt(value, ['injectFiles'])
-              const servedList = Array.isArray(served) ? served : []
-              if (JSON.stringify(files) === JSON.stringify(servedList)) return { ops: [], invalid: [] }
-              return { ops: [{ op: 'set', path: ['injectFiles'], value: files }], invalid: [] }
-            }, [
-              h('div', { key: 'files', 'data-cl-file-list': 'true', style: { flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 6 } },
-                filesList().map((file, index) => h('div', { key: `${index}`, style: { display: 'flex', gap: 6, alignItems: 'center' } },
-                  h('input', {
-                    type: 'text',
-                    'data-cl-field': `injectFiles.${index}`,
-                    value: file,
-                    disabled: !writable,
-                    placeholder: t('form.empty'),
-                    onChange: event => updateFile(index, event && event.target ? event.target.value : ''),
-                    style: inputStyle(!writable),
-                  }),
-                  h('button', {
-                    type: 'button',
-                    'data-cl-file-remove': String(index),
-                    disabled: !writable,
-                    onClick: () => removeFile(index),
-                    style: BUTTON,
-                  }, '×'),
-                )),
-                h('button', {
-                  type: 'button',
-                  'data-cl-file-add': 'true',
-                  disabled: !writable,
-                  onClick: addFile,
-                  style: { ...BUTTON, alignSelf: 'flex-start' },
-                }, '+'),
-              ),
-            ]),
             card('method', 'method.title', 'method.note', docPaths, () => {
               const ops = []
               const invalid = []
@@ -1597,44 +1665,63 @@ window.__ModuleLoader__.load({
     }
 
     const DESK_STYLE = {
-      page: { display: 'flex', flexDirection: 'column', gap: 12, padding: '18px 20px', overflow: 'auto', height: '100%' },
-      title: { fontSize: 16, fontWeight: 600, margin: 0 },
-      note: { fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-label-secondary, GrayText)', margin: 0 },
-      head: { display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' },
-      block: { border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.3))', borderRadius: 8, padding: '10px 12px' },
-      blockTitle: { fontSize: 13, fontWeight: 600, margin: '0 0 6px' },
-      line: { fontSize: 12, lineHeight: '19px', margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' },
-      button: { fontSize: 12, padding: '3px 10px', borderRadius: 6, border: '1px solid var(--dsw-alias-border-l2, GrayText)', background: 'transparent', color: 'inherit', cursor: 'pointer' },
-      status: { fontSize: 12, color: 'var(--dsw-alias-state-error-primary, red)' },
-      rows: { display: 'flex', flexDirection: 'column', gap: 8 },
-      oweRow: { display: 'flex', flexDirection: 'column', gap: 2, paddingLeft: 8, borderLeft: '2px solid transparent' },
-      oweRowLate: { borderLeftColor: 'var(--dsw-alias-state-error-primary, red)' },
-      oweHead: { display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
-      badge: { fontSize: 11, lineHeight: '16px', padding: '0 6px', borderRadius: 9, border: '1px solid currentColor', whiteSpace: 'nowrap' },
-      badgeLate: { color: 'var(--dsw-alias-state-error-primary, red)' },
+      page: { display: 'flex', flexDirection: 'column', gap: 16, width: '100%', height: '100%', minHeight: 0, overflowY: 'auto', maxWidth: 1180, margin: '0 auto', padding: '20px clamp(12px, 2.8vw, 26px) 28px', minWidth: 0, boxSizing: 'border-box', color: 'var(--dsw-alias-label-primary, CanvasText)', fontSize: 13, lineHeight: '1.55' },
+      subPage: { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, width: '100%', padding: 0, boxSizing: 'border-box' },
+      brandHeader: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', minWidth: 0 },
+      brand: { display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 },
+      kicker: { fontSize: 10, lineHeight: '14px', fontWeight: 700, letterSpacing: '0.14em', color: 'var(--dsw-alias-state-success-primary, #64816f)' },
+      title: { fontSize: 25, lineHeight: '1.2', fontWeight: 650, letterSpacing: '-0.025em', margin: 0, color: 'var(--dsw-alias-label-primary, CanvasText)' },
+      note: { fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-label-secondary, GrayText)', margin: 0, maxWidth: 720 },
+      head: { display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between', flexWrap: 'wrap' },
+      statusPill: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 9px', borderRadius: 999, border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.3))', background: 'var(--dsw-alias-bg-layer-1, transparent)', color: 'var(--dsw-alias-label-secondary, GrayText)', fontSize: 11, lineHeight: '16px', whiteSpace: 'nowrap' },
+      statusDot: { width: 6, height: 6, borderRadius: '50%', background: 'var(--dsw-alias-state-success-primary, #64816f)', flex: 'none' },
+      metrics: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 142px), 1fr))', gap: 10, minWidth: 0 },
+      metric: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, padding: '13px 14px', border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.26))', borderRadius: 11, background: 'var(--dsw-alias-bg-layer-1, transparent)' },
+      metricLabel: { fontSize: 11, lineHeight: '16px', color: 'var(--dsw-alias-label-secondary, GrayText)' },
+      metricValue: { fontSize: 27, lineHeight: '30px', fontWeight: 650, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', color: 'var(--dsw-alias-label-primary, CanvasText)' },
+      tabBar: { display: 'flex', alignItems: 'center', gap: 4, overflowX: 'auto', overflowY: 'hidden', minWidth: 0, padding: '0 0 7px', borderBottom: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.25))', scrollbarWidth: 'thin' },
+      tabButton: { flex: '0 0 auto', border: '1px solid transparent', borderRadius: 8, background: 'transparent', color: 'var(--dsw-alias-label-secondary, GrayText)', padding: '7px 11px', font: 'inherit', fontSize: 12, lineHeight: '18px', cursor: 'pointer', whiteSpace: 'nowrap' },
+      tabActive: { color: 'var(--dsw-alias-label-primary, CanvasText)', background: 'var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.1))', borderColor: 'var(--dsw-alias-border-l2, rgba(128,128,128,0.3))', fontWeight: 600 },
+      tabPanel: { minWidth: 0, outline: 'none' },
+      tabContent: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 330px), 1fr))', gap: 14, alignItems: 'start', minWidth: 0 },
+      block: { border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.26))', borderRadius: 12, padding: '14px 15px', minWidth: 0, background: 'var(--dsw-alias-bg-layer-1, transparent)' },
+      blockTitle: { fontSize: 13, lineHeight: '18px', fontWeight: 650, margin: '0 0 12px', color: 'var(--dsw-alias-label-primary, CanvasText)' },
+      line: { fontSize: 12, lineHeight: '19px', margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
+      button: { fontSize: 12, lineHeight: '18px', padding: '7px 11px', minHeight: 32, borderRadius: 8, border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.32))', background: 'var(--dsw-alias-bg-layer-1, transparent)', color: 'var(--dsw-alias-label-primary, CanvasText)', cursor: 'pointer', fontWeight: 550 },
+      status: { fontSize: 12, lineHeight: '18px', color: 'var(--dsw-alias-state-error-primary, #bd6262)', margin: 0, overflowWrap: 'anywhere' },
+      rows: { display: 'flex', flexDirection: 'column', gap: 0, minWidth: 0 },
+      brainRow: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', minWidth: 0, padding: '10px 0', borderBottom: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.18))' },
+      brainMain: { flex: '1 1 180px', minWidth: 0, fontSize: 12, lineHeight: '19px', overflowWrap: 'anywhere' },
+      brainMeta: { flex: '0 1 auto', maxWidth: '100%', fontSize: 10, lineHeight: '16px', padding: '2px 7px', borderRadius: 999, background: 'var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.1))', color: 'var(--dsw-alias-label-secondary, GrayText)', overflowWrap: 'anywhere' },
+      empty: { margin: 0, padding: '14px 12px', border: '1px dashed var(--dsw-alias-border-l2, rgba(128,128,128,0.3))', borderRadius: 9, fontSize: 12, color: 'var(--dsw-alias-label-tertiary, GrayText)', textAlign: 'center' },
+      oweRow: { display: 'flex', flexDirection: 'column', gap: 5, padding: '11px 0 11px 11px', borderLeft: '2px solid transparent', minWidth: 0 },
+      oweRowLate: { borderLeftColor: 'var(--dsw-alias-state-error-primary, #bd6262)' },
+      oweHead: { display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', minWidth: 0 },
+      badge: { fontSize: 10, lineHeight: '16px', padding: '1px 7px', borderRadius: 999, border: '1px solid currentColor', whiteSpace: 'nowrap' },
+      badgeLate: { color: 'var(--dsw-alias-state-error-primary, #bd6262)' },
       badgeQuiet: { color: 'var(--dsw-alias-label-secondary, GrayText)' },
-      oweContent: { fontSize: 13, lineHeight: '19px', fontWeight: 600, wordBreak: 'break-word' },
+      oweContent: { fontSize: 13, lineHeight: '20px', fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' },
       meta: { display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11, lineHeight: '16px', color: 'var(--dsw-alias-label-secondary, GrayText)' },
-      metaLate: { color: 'var(--dsw-alias-state-error-primary, red)' },
-      quote: { fontSize: 12, lineHeight: '18px', margin: 0, color: 'var(--dsw-alias-label-secondary, GrayText)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' },
-      timeline: { display: 'flex', flexDirection: 'column', gap: 8 },
-      caseRow: { position: 'relative', display: 'flex', flexDirection: 'column', gap: 2, paddingLeft: 12, borderLeft: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.4))' },
-      dot: { position: 'absolute', left: -3.5, top: 6, width: 6, height: 6, borderRadius: 3, background: 'var(--dsw-alias-border-l2, GrayText)' },
-      caseHead: { display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
-      stamp: { fontSize: 11, lineHeight: '16px', color: 'var(--dsw-alias-label-secondary, GrayText)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' },
-      kind: { fontSize: 11, lineHeight: '16px', padding: '0 6px', borderRadius: 9, background: 'var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.12))', whiteSpace: 'nowrap' },
-      verdict: { fontSize: 12, lineHeight: '18px', margin: 0, wordBreak: 'break-word' },
+      metaLate: { color: 'var(--dsw-alias-state-error-primary, #bd6262)' },
+      quote: { fontSize: 12, lineHeight: '18px', margin: '3px 0 0', color: 'var(--dsw-alias-label-secondary, GrayText)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
+      timeline: { display: 'flex', flexDirection: 'column', gap: 0 },
+      caseRow: { position: 'relative', display: 'flex', flexDirection: 'column', gap: 5, padding: '3px 0 14px 14px', marginLeft: 3, borderLeft: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.4))', minWidth: 0 },
+      dot: { position: 'absolute', left: -4, top: 9, width: 7, height: 7, borderRadius: 5, background: 'var(--dsw-alias-label-tertiary, GrayText)' },
+      caseHead: { display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', minWidth: 0 },
+      stamp: { fontSize: 10, lineHeight: '16px', color: 'var(--dsw-alias-label-secondary, GrayText)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' },
+      kind: { fontSize: 10, lineHeight: '16px', padding: '1px 7px', borderRadius: 999, background: 'var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.12))', color: 'var(--dsw-alias-label-secondary, GrayText)', whiteSpace: 'nowrap' },
+      verdict: { fontSize: 12, lineHeight: '19px', margin: 0, overflowWrap: 'anywhere' },
       reason: { color: 'var(--dsw-alias-label-secondary, GrayText)' },
-      score: { display: 'flex', flexDirection: 'column' },
-      ballast: { display: 'flex', alignItems: 'baseline', gap: 8, margin: '0 0 6px' },
+      score: { display: 'flex', flexDirection: 'column', minWidth: 0 },
+      ballast: { display: 'flex', alignItems: 'baseline', gap: 9, margin: '0 0 10px', flexWrap: 'wrap' },
       ballastLabel: { fontSize: 11, lineHeight: '16px', color: 'var(--dsw-alias-label-secondary, GrayText)' },
-      ballastValue: { fontSize: 20, lineHeight: '24px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
-      caption: { fontSize: 11, lineHeight: '16px', margin: '0 0 4px', color: 'var(--dsw-alias-label-secondary, GrayText)' },
-      flow: { display: 'flex', flexDirection: 'column', gap: 4 },
-      flowRow: { display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 12, lineHeight: '18px' },
-      flowText: { flex: 1, minWidth: 0, wordBreak: 'break-word' },
-      plus: { color: 'var(--dsw-alias-state-success-primary, inherit)', fontVariantNumeric: 'tabular-nums' },
-      minus: { color: 'var(--dsw-alias-state-error-primary, inherit)', fontVariantNumeric: 'tabular-nums' },
+      ballastValue: { fontSize: 30, lineHeight: '34px', fontWeight: 650, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' },
+      caption: { fontSize: 11, lineHeight: '16px', margin: '0 0 5px', color: 'var(--dsw-alias-label-secondary, GrayText)' },
+      flow: { display: 'flex', flexDirection: 'column', gap: 0 },
+      flowRow: { display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '4px 10px', padding: '8px 0', borderBottom: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.18))', fontSize: 12, lineHeight: '18px', minWidth: 0 },
+      flowText: { flex: '1 1 150px', minWidth: 0, overflowWrap: 'anywhere' },
+      plus: { color: 'var(--dsw-alias-state-success-primary, #64816f)', fontVariantNumeric: 'tabular-nums', fontWeight: 650, whiteSpace: 'nowrap' },
+      minus: { color: 'var(--dsw-alias-state-error-primary, #bd6262)', fontVariantNumeric: 'tabular-nums', fontWeight: 650, whiteSpace: 'nowrap' },
     }
 
     /**
@@ -1662,6 +1749,7 @@ window.__ModuleLoader__.load({
       // 大脑视图：结构化数据（desk-json）。与正文那一路各自加载、各自失败——
       // JSON 通道坏了不该让文字账桌也变空白。
       const [brain, setBrain] = React.useState({ status: 'idle', data: null, error: null })
+      const [brainTab, setBrainTab] = React.useState('overview')
       // 注入面是父级每次渲染现拼的一份对象，`readDesk` 的引用不保证跨渲染不变。放进
       // ref 里取，effect 就只跟会话走——否则父级每渲染一次就查一次账，等于自己刷自己。
       const readLatest = React.useRef(readDesk)
@@ -1719,7 +1807,9 @@ window.__ModuleLoader__.load({
       const reading = phase.status === 'idle' || phase.status === 'loading'
       /** 宿主的两个状态词换成本页字典；别的词原样照摆，不替它改口。 */
       const stateWord = word => (word === '逾期' ? t('desk.owe.overdue') : word === '在盯' ? t('desk.owe.watching') : word)
-      const emptyOf = key => h('p', { style: DESK_STYLE.line, 'data-cl-empty': key }, reading ? t('desk.loading') : t('desk.empty'))
+      const emptyOf = key => h('p', { style: DESK_STYLE.empty, 'data-cl-empty': key }, reading ? t('desk.loading') : t('desk.empty'))
+      const brainReading = brain.status === 'idle' || brain.status === 'loading'
+      const emptyBrainOf = key => h('p', { style: DESK_STYLE.empty, 'data-cl-empty': key }, brainReading ? t('desk.loading') : t('desk.empty'))
       // 宿主多说的一句整话（"没欠着。""读到的是几点那份"）没有字段，就当说明原样摆，
       // 不硬塞进一条差事的模子里，也不吞。
       const noteOf = (key, line, index) => h('p', { key: `${key}-${index}`, style: DESK_STYLE.line }, line)
@@ -1774,19 +1864,16 @@ window.__ModuleLoader__.load({
       // 最近的流水排在最前面（宿主就是这么念的），所以第一行带余额的那条就是账上最近说过的那个数。
       const balance = flowRows.reduce((found, row) => (found === null && row.balance !== null ? row.balance : found), null)
 
-      const block = (key, titleKey, children) => h('section', { key, style: DESK_STYLE.block, 'data-cl-desk': key },
+      const block = (key, titleKey, children) => h('section', { key, style: { ...DESK_STYLE.block, gridColumn: ['overview', 'memory', 'audit'].includes(key) ? '1 / -1' : undefined }, 'data-cl-desk': key },
         h('h3', { style: DESK_STYLE.blockTitle }, t(titleKey)),
         children,
       )
 
       // ── 大脑视图 ──────────────────────────────────────────────
-      // 七块，各自成段：总览 / 状态 / 认知 / 目标 + 偏差 / 行动 / 记忆 / 审计。
+      // 结构化脑视图分成七个可切换区域；生活台账单独挂在最后一个标签里。
       // 数据来自 `desk-json`，与上面那份文字账桌互不影响——一路坏了另一路照样显示。
       const raw = brain.data
-      const brainRow = (key, main, meta) => h('div', { key, style: DESK_STYLE.caseRow, 'data-cl-brain': key },
-        h('div', { style: DESK_STYLE.caseHead },
-          h('span', { style: DESK_STYLE.oweContent }, main),
-          meta === undefined ? null : h('span', { style: DESK_STYLE.kind }, meta)))
+      const brainRow = (key, main, meta) => h('div', { key, style: DESK_STYLE.brainRow, 'data-cl-brain': key }, h('div', { style: DESK_STYLE.brainMain }, main), meta === undefined ? null : h('span', { style: DESK_STYLE.brainMeta }, meta))
 
       const cognitionRows = Array.isArray(raw && raw.cognitions) ? raw.cognitions : []
       const goalRows = Array.isArray(raw && raw.goals) ? raw.goals : []
@@ -1825,123 +1912,10 @@ window.__ModuleLoader__.load({
 
       const cognitionKind = kind => (kind === 'confirmed' ? t('desk.brain.confirmed') : kind === 'hypothesis' ? t('desk.brain.hypothesis') : t('desk.brain.inferred'))
 
-      const brainSections = h('div', { style: DESK_STYLE.page, 'data-cl-surface': 'brain' },
-        h('div', { style: DESK_STYLE.head },
-          h('h2', { style: DESK_STYLE.title }, t('desk.brain.title')),
-          h('button', { type: 'button', style: DESK_STYLE.button, 'data-cl-action': 'brain-refresh', onClick: loadBrain }, t('desk.refresh')),
-        ),
-        h('p', { style: DESK_STYLE.note }, t('desk.brain.note')),
-        brain.error === null ? null : h('p', { style: DESK_STYLE.status, role: 'status' }, brain.error),
-        brain.status === 'idle' || brain.status === 'loading'
-          ? h('p', { style: DESK_STYLE.note }, t('desk.loading'))
-          : null,
-        // 总览：先说"现在怎么样"，再看各块细节。要紧事最多 5 条，
-        // 全是 0 就显一句"一切正常"——空页本身就是答案。
-        // 叙述句是数据（跟 summary 一样），中英都摆：客户端不知道当前语言，
-        // 猜错比双语都摆更糟（分类行同例）。null 就不显那两行，计数照摆。
-        block('overview', 'desk.brain.overview', overviewView === null
-          ? h('p', { style: DESK_STYLE.line }, t('desk.brain.overviewFailed'))
-          : h('div', null,
-            overviewView.narrative !== null && typeof overviewView.narrative === 'object'
-              ? h('div', { key: 'narrative' },
-                h('p', { style: DESK_STYLE.line }, String(overviewView.narrative.zh ?? '')),
-                h('p', { style: DESK_STYLE.note }, String(overviewView.narrative.en ?? '')))
-              : null,
-            h('p', { style: DESK_STYLE.line },
-              `${t('desk.brain.active')} ${String(overviewView.openGoals ?? 0)} · ${t('desk.brain.overdue')} ${String(overviewView.overdue ?? 0)} · ${t('desk.brain.stalled')} ${String(overviewView.stalled ?? 0)} · ${t('desk.brain.closing')} ${String(overviewView.closing ?? 0)}`),
-            urgentRows.length === 0
-              ? h('p', { style: DESK_STYLE.line }, t('desk.brain.allCalm'))
-              : h('div', { style: DESK_STYLE.rows }, urgentRows.map((item, index) =>
-                brainRow(`urg-${index}`, `${String(item.title ?? '')}${item.detail ? `：${String(item.detail)}` : ''}`, driftKind(item.kind)))))),
-        // 状态：四个引擎各一句。
-        block('state', 'desk.brain.status',
-          h('div', { style: DESK_STYLE.score },
-            h('p', { style: DESK_STYLE.line }, `${t('desk.brain.facts')} ${String(brainStats.facts ?? 0)}`),
-            h('p', { style: DESK_STYLE.line }, `${t('desk.brain.cognitions')} ${String(cognitionRows.length)}`),
-            h('p', { style: DESK_STYLE.line }, `${t('desk.brain.goals')} ${String(goalRows.filter(goal => goal.status === 'active' || goal.status === 'paused' || goal.status === 'needs-review').length)}`),
-            h('p', { style: DESK_STYLE.line }, `${t('desk.brain.actions')} ${String(actionRows.length)}`))),
-        // 认知：推断不是事实，每条标成色。
-        block('cognition', 'desk.brain.cognitions', cognitionRows.length === 0
-          ? emptyOf('cognition')
-          : h('div', { style: DESK_STYLE.rows }, cognitionRows.map((item, index) =>
-            brainRow(`cog-${index}`, String(item.statement ?? ''), cognitionKind(item.kind))))),
-        // 目标：树（缩进表示层级）+ 偏差。
-        block('goal', 'desk.brain.goals', goalRows.length === 0
-          ? emptyOf('goal')
-          : h('div', { style: DESK_STYLE.rows }, goalRows.map((goal, index) => {
-            const depth = Number.isInteger(goal.depth) ? goal.depth : 0
-            const mark = goal.status === 'active' ? t('desk.brain.active')
-              : goal.status === 'achieved' ? t('desk.brain.achieved')
-                : goal.status === 'paused' ? t('desk.brain.paused')
-                  : goal.status === 'needs-review' ? t('desk.brain.review')
-                    : goal.status === 'failed' ? t('desk.brain.failed') : t('desk.brain.dropped')
-            return brainRow(`goal-${index}`, `${'　'.repeat(depth)}${String(goal.title ?? '')}`, mark)
-          }))),
-        // 差事：任务中心。状态四档，overdue 复用现成的"到期未结"。
-        // 只摆前 10 条，计数行说总数——本子长起来页面不跟着长。
-        block('tasks', 'desk.brain.tasks', taskRows.length === 0
-          ? emptyOf('tasks')
-          : h('div', null,
-            h('p', { style: DESK_STYLE.line },
-              `${t('desk.brain.memoryTotal')} ${String(taskRows.length)}`),
-            h('div', { style: DESK_STYLE.rows }, taskRows.slice(0, 10).map((task, index) => {
-              const mark = task.status === 'overdue' ? t('desk.brain.overdue')
-                : task.status === 'blocked' ? t('desk.brain.taskBlocked')
-                  : task.status === 'completed' ? t('desk.brain.taskDone') : t('desk.brain.taskPending')
-              const when = task.deadline ? ` · ${String(task.deadline).slice(0, 10)}` : ''
-              return brainRow(`task-${index}`, `${String(task.taskContent ?? '')}${when}`, mark)
-            })))),
-        driftRows.length === 0 ? null : block('drift', 'desk.brain.drift',
-          h('div', { style: DESK_STYLE.rows }, driftRows.map((row, index) =>
-            brainRow(`drift-${index}`, `${String(row.title ?? '')}：${String(row.detail ?? '')}`,
-              row.kind === 'overdue' ? t('desk.brain.overdue')
-                : row.kind === 'closing' ? t('desk.brain.closing') : t('desk.brain.stalled'))))),
-        // 行动：候选是建议，记录是做过的事。两者分开摆，别让人以为是同一件事。
-        block('candidate', 'desk.brain.candidates', candidateRows.length === 0
-          ? emptyOf('candidate')
-          : h('div', { style: DESK_STYLE.rows }, candidateRows.map((item, index) =>
-            brainRow(`cand-${index}`, String(item.reason ?? ''), `[${String(item.level ?? 'L1')}]`)))),
-        // 行动中心：行动账最近 10 条（新的在前，审计命令同序）。
-        // 账是本进程内存，重启即空——状态块只报数，这里给明细。
-        block('actions', 'desk.brain.actions', actionRows.length === 0
-          ? emptyOf('actions')
-          : h('div', null,
-            h('p', { style: DESK_STYLE.line },
-              `${t('desk.brain.memoryTotal')} ${String(actionRows.length)}`),
-            h('div', { style: DESK_STYLE.rows }, actionRows.slice(-10).reverse().map((entry, index) =>
-              brainRow(`act-${index}`, `${String(entry.actionKey ?? '')}${entry.note ? `——${String(entry.note)}` : ''}`,
-                `[${String(entry.status ?? 'pending')}] ${String(entry.level ?? '')} ${String(entry.kind ?? '')}`))))),
-        // 记忆：最近摘要 + 按类计数。全文看 export 分开导，这一页只给"库里有什么"。
-        block('memory', 'desk.brain.memory', memoryRows.length === 0
-          ? emptyOf('memory')
-          : h('div', null,
-            h('p', { style: DESK_STYLE.line },
-              `${t('desk.brain.memoryTotal')} ${String(memoryView.total ?? 0)}${Object.keys(memoryCats).length === 0 ? '' : `（${Object.entries(memoryCats).map(([cat, n]) => `${cat} ${String(n)}`).join(' · ')}）`}`),
-            h('div', { style: DESK_STYLE.rows }, memoryRows.map((item, index) =>
-              brainRow(`mem-${index}`, String(item.summary ?? ''),
-                `${String(item.category ?? '')}${item.time ? ` · ${String(item.time)}` : ''}`))))),
-        // 审计：行动计数 + 最近记录 + 事实修订。行动那半边是本进程内存，
-        // 重启即空——空不代表"没做过"，只代表"这一轮没留下"。
-        block('audit', 'desk.brain.audit', auditView === null
-          ? h('p', { style: DESK_STYLE.line }, t('desk.brain.auditFailed'))
-          : h('div', null,
-            h('p', { style: DESK_STYLE.line },
-              `${t('desk.brain.auditActions')} ${String(auditActions.total ?? 0)}${Object.entries(auditByStatus).filter(([, n]) => n > 0).length === 0 ? '' : `（${Object.entries(auditByStatus).filter(([, n]) => n > 0).map(([status, n]) => `${status} ${String(n)}`).join(' · ')}）`} · ${t('desk.brain.auditRevisions')} ${String(auditRevisions.length)}`),
-            auditWatermark === null ? null : h('div', { key: 'watermark' },
-              h('p', { style: DESK_STYLE.line }, String(auditWatermark.textZh ?? '')),
-              h('p', { style: DESK_STYLE.note }, String(auditWatermark.textEn ?? ''))),
-            h('div', { style: DESK_STYLE.rows }, auditRecent.map((entry, index) =>
-              brainRow(`aud-${index}`, `${String(entry.actionKey ?? '')}${entry.note ? `——${String(entry.note)}` : ''}`, `[${String(entry.status ?? 'pending')}]`))),
-            h('div', { style: DESK_STYLE.rows }, auditRevisions.map((item, index) =>
-              brainRow(`rev-${index}`, String(item.factId ?? ''),
-                `${String(item.revisionCount ?? 0)}${t('desk.brain.revisionTimes')}${item.lastAt ? ` · ${String(item.lastAt)}` : ''}`))))),
-        h('p', { style: DESK_STYLE.note }, t('desk.brain.source')),
-      )
-
-      const normalDesk = h('div', { style: DESK_STYLE.page, 'data-cl-surface': 'desk' },
+      const normalDesk = h('div', { style: DESK_STYLE.subPage, 'data-cl-surface': 'desk' },
         h('div', { style: DESK_STYLE.head },
           h('h2', { style: DESK_STYLE.title }, t('desk.title')),
-          h('button', { type: 'button', style: DESK_STYLE.button, 'data-cl-action': 'desk-refresh', onClick: load }, t('desk.refresh')),
+          h('button', { type: 'button', style: DESK_STYLE.button, 'data-cl-action': 'desk-refresh', 'aria-busy': phase.status === 'loading', disabled: phase.status === 'loading', onClick: load }, phase.status === 'loading' ? t('desk.loading') : t('desk.refresh')),
         ),
         h('p', { style: DESK_STYLE.note }, t('desk.note')),
         phase.error === null ? null : h('p', { style: DESK_STYLE.status, role: 'status', 'data-cl-desk-error': 'true' }, phase.error),
@@ -1967,6 +1941,189 @@ window.__ModuleLoader__.load({
               h('div', { style: DESK_STYLE.flow }, blocks.account.map(flowRow)))),
         h('p', { style: DESK_STYLE.note }, t('desk.source')),
       )
+      const openGoalCount = overviewView !== null && Number.isFinite(Number(overviewView.openGoals))
+        ? Number(overviewView.openGoals)
+        : goalRows.filter(goal => goal && ['active', 'paused', 'needs-review'].includes(goal.status)).length
+      const overdueCount = overviewView !== null && Number.isFinite(Number(overviewView.overdue))
+        ? Number(overviewView.overdue)
+        : taskRows.filter(task => task && task.status === 'overdue').length
+      const pendingTaskCount = taskRows.filter(task => task && task.status !== 'completed').length
+      const metric = (key, label, value) => h('div', { key, style: DESK_STYLE.metric, 'data-cl-metric': key },
+        h('span', { style: DESK_STYLE.metricLabel }, label),
+        h('strong', { style: DESK_STYLE.metricValue }, brain.status === 'ready' && value !== undefined && value !== null ? String(value) : '—'))
+      const brainTabs = [
+        { id: 'overview', label: t('desk.brain.tabOverview') },
+        { id: 'planning', label: t('desk.brain.tabPlanning') },
+        { id: 'cognition', label: t('desk.brain.tabCognition') },
+        { id: 'memory', label: t('desk.brain.tabMemory') },
+        { id: 'actions', label: t('desk.brain.tabActions') },
+        { id: 'audit', label: t('desk.brain.tabAudit') },
+        { id: 'ledger', label: t('desk.brain.tabLedger') },
+      ]
+      const tabContent = {
+        overview: h('div', { style: DESK_STYLE.tabContent },
+          block('overview', 'desk.brain.overview', overviewView === null
+            ? h('p', { style: DESK_STYLE.line }, t('desk.brain.overviewFailed'))
+            : h('div', null,
+              overviewView.narrative !== null && typeof overviewView.narrative === 'object'
+                ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 3, marginBottom: 10 } },
+                  h('p', { style: DESK_STYLE.line }, String(overviewView.narrative.zh ?? '')),
+                  h('p', { style: DESK_STYLE.note }, String(overviewView.narrative.en ?? '')))
+                : null,
+              h('p', { style: { ...DESK_STYLE.line, color: 'var(--dsw-alias-label-secondary, GrayText)', marginBottom: 10 } },
+                t('desk.brain.active') + ' ' + String(overviewView.openGoals ?? 0) + ' · ' +
+                t('desk.brain.overdue') + ' ' + String(overviewView.overdue ?? 0) + ' · ' +
+                t('desk.brain.stalled') + ' ' + String(overviewView.stalled ?? 0) + ' · ' +
+                t('desk.brain.closing') + ' ' + String(overviewView.closing ?? 0)),
+              urgentRows.length === 0
+                ? h('p', { style: DESK_STYLE.empty }, t('desk.brain.allCalm'))
+                : h('div', { style: DESK_STYLE.rows }, urgentRows.map((item, index) =>
+                  brainRow('urg-' + index, String(item.title ?? '') + (item.detail ? '：' + String(item.detail) : ''), driftKind(item.kind)))))),
+          block('state', 'desk.brain.status',
+            h('div', { style: DESK_STYLE.rows },
+              brainRow('state-memory', t('desk.brain.facts'), String(brainStats.facts ?? 0)),
+              brainRow('state-cognition', t('desk.brain.cognitions'), String(cognitionRows.length)),
+              brainRow('state-planning', t('desk.brain.goals'), String(openGoalCount)),
+              brainRow('state-action', t('desk.brain.actions'), String(actionRows.length)))),
+        ),
+        planning: h('div', { style: DESK_STYLE.tabContent },
+          block('goal', 'desk.brain.goals', goalRows.length === 0
+            ? emptyBrainOf('goal')
+            : h('div', { style: DESK_STYLE.rows }, goalRows.map((goal, index) => {
+              const depth = Number.isInteger(goal.depth) ? goal.depth : 0
+              const mark = goal.status === 'active' ? t('desk.brain.active')
+                : goal.status === 'achieved' ? t('desk.brain.achieved')
+                  : goal.status === 'paused' ? t('desk.brain.paused')
+                    : goal.status === 'needs-review' ? t('desk.brain.review')
+                      : goal.status === 'failed' ? t('desk.brain.failed') : t('desk.brain.dropped')
+              const due = goal.dueAt ? ' · ' + t('desk.brain.goalDue') + ' ' + String(goal.dueAt).slice(0, 10) : ''
+              return brainRow('goal-' + index, '　'.repeat(depth) + String(goal.title ?? ''), mark + due)
+            }))),
+          block('tasks', 'desk.brain.tasks', taskRows.length === 0
+            ? emptyBrainOf('tasks')
+            : h('div', null,
+              h('p', { style: { ...DESK_STYLE.note, marginBottom: 5 } }, t('desk.brain.memoryTotal') + ' ' + String(taskRows.length)),
+              h('div', { style: DESK_STYLE.rows }, taskRows.slice(0, 10).map((task, index) => {
+                const mark = task.status === 'overdue' ? t('desk.brain.overdue')
+                  : task.status === 'blocked' ? t('desk.brain.taskBlocked')
+                    : task.status === 'completed' ? t('desk.brain.taskDone') : t('desk.brain.taskPending')
+                const when = task.deadline ? ' · ' + String(task.deadline).slice(0, 10) : ''
+                const depends = Array.isArray(task.dependsOn) && task.dependsOn.length > 0
+                  ? t('desk.brain.taskDepends') + ' ' + String(task.dependsOn.length) : ''
+                const blockers = Array.isArray(task.blockedBy) && task.blockedBy.length > 0
+                  ? t('desk.brain.taskBlockedBy') + ' ' + String(task.blockedBy.length) : ''
+                const taskMeta = [mark, depends, blockers].filter(Boolean).join(' · ')
+                return brainRow('task-' + index, String(task.taskContent ?? '') + when, taskMeta)
+              })))),
+          driftRows.length === 0 ? null : block('drift', 'desk.brain.drift',
+            h('div', { style: DESK_STYLE.rows }, driftRows.map((row, index) =>
+              brainRow('drift-' + index, String(row.title ?? '') + '：' + String(row.detail ?? ''),
+                row.kind === 'overdue' ? t('desk.brain.overdue')
+                  : row.kind === 'closing' ? t('desk.brain.closing') : t('desk.brain.stalled'))))),
+        ),
+        cognition: h('div', { style: DESK_STYLE.tabContent },
+          block('cognition', 'desk.brain.cognitions', cognitionRows.length === 0
+            ? emptyBrainOf('cognition')
+            : h('div', { style: DESK_STYLE.rows }, cognitionRows.map((item, index) =>
+              brainRow('cog-' + index, String(item.statement ?? ''), cognitionKind(item.kind))))),
+        ),
+        memory: h('div', { style: DESK_STYLE.tabContent },
+          block('memory', 'desk.brain.memory',
+            h('div', null,
+              h('p', { style: { ...DESK_STYLE.note, marginBottom: 8 } },
+                t('desk.brain.memoryTotal') + ' ' + String(memoryView.total ?? 0) +
+                (Object.keys(memoryCats).length === 0 ? '' : '（' + Object.entries(memoryCats).map(([cat, n]) => cat + ' ' + String(n)).join(' · ') + '）')),
+              memoryRows.length === 0 ? emptyBrainOf('memory')
+                : h('div', { style: DESK_STYLE.rows }, memoryRows.map((item, index) =>
+                  brainRow('mem-' + index, String(item.summary ?? ''),
+                    String(item.category ?? '') + (item.time ? ' · ' + String(item.time) : '')))))),
+        ),
+        actions: h('div', { style: DESK_STYLE.tabContent },
+          block('candidate', 'desk.brain.candidates', candidateRows.length === 0
+            ? emptyBrainOf('candidate')
+            : h('div', { style: DESK_STYLE.rows }, candidateRows.map((item, index) =>
+              brainRow('cand-' + index, String(item.reason ?? ''), '[' + String(item.level ?? 'L1') + ']')))),
+          block('actions', 'desk.brain.actions', actionRows.length === 0
+            ? emptyBrainOf('actions')
+            : h('div', null,
+              h('p', { style: { ...DESK_STYLE.note, marginBottom: 5 } }, t('desk.brain.memoryTotal') + ' ' + String(actionRows.length)),
+              h('div', { style: DESK_STYLE.rows }, actionRows.slice(-10).reverse().map((entry, index) =>
+                brainRow('act-' + index, String(entry.actionKey ?? '') + (entry.note ? '——' + String(entry.note) : ''),
+                  '[' + String(entry.status ?? 'pending') + '] ' + String(entry.level ?? '') + ' ' + String(entry.kind ?? '')))))),
+        ),
+        audit: h('div', { style: DESK_STYLE.tabContent },
+          block('audit', 'desk.brain.audit', auditView === null
+            ? h('p', { style: DESK_STYLE.line }, t('desk.brain.auditFailed'))
+            : h('div', null,
+              h('p', { style: { ...DESK_STYLE.note, marginBottom: 8 } },
+                t('desk.brain.auditActions') + ' ' + String(auditActions.total ?? 0) +
+                (Object.entries(auditByStatus).filter(([, n]) => n > 0).length === 0 ? '' : '（' +
+                  Object.entries(auditByStatus).filter(([, n]) => n > 0).map(([status, n]) => status + ' ' + String(n)).join(' · ') + '）') +
+                ' · ' + t('desk.brain.auditRevisions') + ' ' + String(auditRevisions.length)),
+              auditWatermark === null ? null : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 3, marginBottom: 8 } },
+                h('p', { style: DESK_STYLE.line }, String(auditWatermark.textZh ?? '')),
+                h('p', { style: DESK_STYLE.note }, String(auditWatermark.textEn ?? ''))),
+              h('div', { style: DESK_STYLE.rows }, auditRecent.map((entry, index) =>
+                brainRow('aud-' + index, String(entry.actionKey ?? '') + (entry.note ? '——' + String(entry.note) : ''),
+                  '[' + String(entry.status ?? 'pending') + ']'))),
+              h('div', { style: DESK_STYLE.rows }, auditRevisions.map((item, index) =>
+                brainRow('rev-' + index, String(item.factId ?? ''),
+                  String(item.revisionCount ?? 0) + t('desk.brain.revisionTimes') + (item.lastAt ? ' · ' + String(item.lastAt) : '')))))),
+        ),
+        ledger: h('div', { style: { minWidth: 0, gridColumn: '1 / -1' } }, normalDesk),
+      }
+      const selectedTab = tabContent[brainTab] === undefined ? 'overview' : brainTab
+      const statusText = brain.status === 'failed' ? t('desk.brain.statusFailed')
+        : brain.status === 'ready' ? t('desk.brain.statusReady') : t('desk.brain.statusLoading')
+      const brainSections = h('div', { style: DESK_STYLE.page, 'data-cl-surface': 'brain' },
+        h('style', { 'data-cl-ui-style': 'brain' }, UI_CSS),
+        h('header', { style: DESK_STYLE.brandHeader },
+          h('div', { style: DESK_STYLE.brand },
+            h('span', { style: DESK_STYLE.kicker }, 'LIFE LEDGER / PERSONAL INTELLIGENCE'),
+            h('h2', { style: DESK_STYLE.title }, t('desk.brain.title')),
+            h('p', { style: DESK_STYLE.note }, t('desk.brain.tagline'))),
+          h('div', { style: DESK_STYLE.head },
+            h('span', { style: DESK_STYLE.statusPill, role: 'status', 'aria-live': 'polite' },
+              h('span', { style: { ...DESK_STYLE.statusDot, background: brain.status === 'failed' ? 'var(--dsw-alias-state-error-primary, #bd6262)' : undefined }, 'aria-hidden': true }),
+              statusText),
+            h('button', {
+              type: 'button', style: DESK_STYLE.button, 'data-cl-action': 'brain-refresh',
+              'aria-busy': brain.status === 'loading', disabled: brain.status === 'loading', onClick: loadBrain,
+            }, brain.status === 'loading' ? t('desk.brain.refreshing') : t('desk.refresh'))),
+        ),
+        h('div', { style: DESK_STYLE.metrics, 'data-cl-metrics': 'true' },
+          metric('facts', t('desk.brain.metricFacts'), brainStats.facts),
+          metric('cognitions', t('desk.brain.metricCognitions'), cognitionRows.length),
+          metric('goals', t('desk.brain.metricGoals'), openGoalCount),
+          metric('tasks', t('desk.brain.metricTasks'), pendingTaskCount),
+          metric('overdue', t('desk.brain.metricOverdue'), overdueCount),
+          metric('actions', t('desk.brain.metricActions'), actionRows.length)),
+        brain.error === null ? null : h('p', { style: DESK_STYLE.status, role: 'status' }, brain.error),
+        h('nav', { style: DESK_STYLE.tabBar, role: 'tablist', 'aria-label': t('desk.brain.navigation') },
+          brainTabs.map((tab, index) => h('button', {
+            key: tab.id, id: 'll-tab-' + tab.id, type: 'button', role: 'tab',
+            'data-cl-brain-tab': tab.id, 'aria-selected': selectedTab === tab.id,
+            'aria-controls': 'll-brain-panel', tabIndex: selectedTab === tab.id ? 0 : -1,
+            style: selectedTab === tab.id ? { ...DESK_STYLE.tabButton, ...DESK_STYLE.tabActive } : DESK_STYLE.tabButton,
+            onClick: () => setBrainTab(tab.id),
+            onKeyDown: event => {
+              if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return
+              event.preventDefault()
+              const nextIndex = event.key === 'Home' ? 0
+                : event.key === 'End' ? brainTabs.length - 1
+                  : (index + (event.key === 'ArrowRight' ? 1 : brainTabs.length - 1)) % brainTabs.length
+              setBrainTab(brainTabs[nextIndex].id)
+              const nodes = event.currentTarget.parentElement && event.currentTarget.parentElement.querySelectorAll
+                ? event.currentTarget.parentElement.querySelectorAll('[role="tab"]')
+                : []
+              if (nodes[nextIndex] && typeof nodes[nextIndex].focus === 'function') nodes[nextIndex].focus()
+            },
+          }, tab.label))),
+        h('section', { id: 'll-brain-panel', role: 'tabpanel', 'aria-labelledby': 'll-tab-' + selectedTab, tabIndex: 0, style: DESK_STYLE.tabPanel },
+          tabContent[selectedTab]),
+        h('p', { style: DESK_STYLE.note }, t('desk.brain.source')),
+      )
+
       // 账桌面板关掉时整页不显示账，只说明它被关了（Config.deskPanel）。
       if (!deskOn) {
         return h('div', { style: DESK_STYLE.page, 'data-cl-surface': 'desk' },
@@ -1974,13 +2131,8 @@ window.__ModuleLoader__.load({
           h('p', { style: DESK_STYLE.note }, t('desk.disabled')),
         )
       }
-      // 两块都要：文字账桌是"我欠什么"，大脑视图是"系统怎么理解我"。
-      // 用一个开关切的不是显示与否，而是先看哪一块；两块都在页面上，滚动可达。
-      return h('div', { style: DESK_STYLE.page, 'data-cl-surface': 'desk-stack' },
-        brainSections,
-        h('hr', { style: { border: 'none', borderTop: '1px solid var(--dsw-alias-line-default, currentColor)', opacity: 0.2, margin: '20px 0' } }),
-        normalDesk,
-      )
+      // 结构化大脑与文字账桌都保留；台账只在独立标签内展示，继续只读。
+      return brainSections
     }
 
     /** 侧边栏那列的图标：与设置页同一张账页，缩小到 16px。 */
