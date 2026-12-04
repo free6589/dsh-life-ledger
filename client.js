@@ -1808,6 +1808,11 @@ window.__ModuleLoader__.load({
         ? auditActions.byStatus
         : {}
       const auditRevisions = (auditView && Array.isArray(auditView.revisions)) ? auditView.revisions : []
+      // 水位行：服务端算好的中英两句（narrative 同例：数据，不是 chrome，零新键）。
+      // null（库不可用时）就不显，计数行照摆。
+      const auditWatermark = (auditView !== null && typeof auditView.watermark === 'object' && auditView.watermark !== null)
+        ? auditView.watermark
+        : null
       // 总览：八个视图之首。宿主给计数 + 要紧事，null 就是那一路坏了——
       // 显失败行，不冒充"一切正常"。
       const overviewView = (raw && raw.overview) || null
@@ -1895,6 +1900,9 @@ window.__ModuleLoader__.load({
           : h('div', null,
             h('p', { style: DESK_STYLE.line },
               `${t('desk.brain.auditActions')} ${String(auditActions.total ?? 0)}${Object.entries(auditByStatus).filter(([, n]) => n > 0).length === 0 ? '' : `（${Object.entries(auditByStatus).filter(([, n]) => n > 0).map(([status, n]) => `${status} ${String(n)}`).join(' · ')}）`} · ${t('desk.brain.auditRevisions')} ${String(auditRevisions.length)}`),
+            auditWatermark === null ? null : h('div', { key: 'watermark' },
+              h('p', { style: DESK_STYLE.line }, String(auditWatermark.textZh ?? '')),
+              h('p', { style: DESK_STYLE.note }, String(auditWatermark.textEn ?? ''))),
             h('div', { style: DESK_STYLE.rows }, auditRecent.map((entry, index) =>
               brainRow(`aud-${index}`, `${String(entry.actionKey ?? '')}${entry.note ? `——${String(entry.note)}` : ''}`, `[${String(entry.status ?? 'pending')}]`))),
             h('div', { style: DESK_STYLE.rows }, auditRevisions.map((item, index) =>
