@@ -55,7 +55,7 @@ import { buildDigestAction, renderDigestText } from './lib/action-kinds.js'
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
 import { exportFacts, findConflicts, importFacts, memorySample, searchFacts } from './lib/facts.js'
 import { renderAuditBlock, summarizeAudit } from './lib/audit.js'
-import { summarizeOverview } from './lib/overview.js'
+import { describeState, summarizeOverview } from './lib/overview.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
 
@@ -2861,6 +2861,8 @@ export async function apply(ctx, rawConfig) {
             auditView = null
           }
           // 总览：八个视图之首。输入是上面已经算好的四样，不重新读库。
+          // 叙述句是总览的附带产出（同一批输入多算一步），坏了只丢句子，
+          // 计数和要紧事不受影响——总览为 null 时整块都是 null，不半吊子。
           let overviewView = null
           try {
             overviewView = summarizeOverview({
@@ -2870,6 +2872,11 @@ export async function apply(ctx, rawConfig) {
               memoryTotal: memoryView.total,
               now: new Date(),
             })
+            try {
+              overviewView.narrative = describeState({ overview: overviewView, cognitions, memory: memoryView })
+            } catch {
+              overviewView.narrative = null
+            }
           } catch {
             overviewView = null
           }

@@ -1829,9 +1829,16 @@ window.__ModuleLoader__.load({
           : null,
         // 总览：先说"现在怎么样"，再看各块细节。要紧事最多 5 条，
         // 全是 0 就显一句"一切正常"——空页本身就是答案。
+        // 叙述句是数据（跟 summary 一样），中英都摆：客户端不知道当前语言，
+        // 猜错比双语都摆更糟（分类行同例）。null 就不显那两行，计数照摆。
         block('overview', 'desk.brain.overview', overviewView === null
           ? h('p', { style: DESK_STYLE.line }, t('desk.brain.overviewFailed'))
           : h('div', null,
+            overviewView.narrative !== null && typeof overviewView.narrative === 'object'
+              ? h('div', { key: 'narrative' },
+                h('p', { style: DESK_STYLE.line }, String(overviewView.narrative.zh ?? '')),
+                h('p', { style: DESK_STYLE.note }, String(overviewView.narrative.en ?? '')))
+              : null,
             h('p', { style: DESK_STYLE.line },
               `${t('desk.brain.active')} ${String(overviewView.openGoals ?? 0)} · ${t('desk.brain.overdue')} ${String(overviewView.overdue ?? 0)} · ${t('desk.brain.stalled')} ${String(overviewView.stalled ?? 0)} · ${t('desk.brain.closing')} ${String(overviewView.closing ?? 0)}`),
             urgentRows.length === 0
