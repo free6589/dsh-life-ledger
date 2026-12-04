@@ -245,7 +245,7 @@ import 出 `apply` / `Config` / `inject`，以及运行时文件里没有私路�
 ## 路线图
 
 活的清单在 `docs/ROADMAP.md`（"仍未做的"一节按优先级列，含诚实差距：真机链路 BLOCKED、
-跨进程并发缺互斥机制、真 Graphiti 端到端无服务）。README 不再另存一份，避免两处分叉。
+跨进程并发收口中残差为 LWW 静默丢失、真 Graphiti 端到端无服务）。README 不再另存一份，避免两处分叉。
 
 ## License
 
