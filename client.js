@@ -1700,6 +1700,20 @@ window.__ModuleLoader__.load({
       const candidateRows = Array.isArray(raw && raw.candidates) ? raw.candidates : []
       const actionRows = Array.isArray(raw && raw.actions) ? raw.actions : []
       const brainStats = (raw && raw.stats) || {}
+      // 记忆与审计：PR #17 起宿主在 desk-json 里给数据，这一页只排版。
+      // 缺了就是空（老宿主/坏块），不 whole 页报错——与上面各块同一口径。
+      const memoryView = (raw && raw.memory) || {}
+      const memoryRows = Array.isArray(memoryView.recent) ? memoryView.recent : []
+      const memoryCats = memoryView.byCategory !== null && typeof memoryView.byCategory === 'object' && !Array.isArray(memoryView.byCategory)
+        ? memoryView.byCategory
+        : {}
+      const auditView = (raw && raw.audit) || null
+      const auditActions = (auditView && auditView.actions) || {}
+      const auditRecent = Array.isArray(auditActions.recent) ? auditActions.recent : []
+      const auditByStatus = auditActions.byStatus !== null && typeof auditActions.byStatus === 'object' && !Array.isArray(auditActions.byStatus)
+        ? auditActions.byStatus
+        : {}
+      const auditRevisions = (auditView && Array.isArray(auditView.revisions)) ? auditView.revisions : []
 
       const cognitionKind = kind => (kind === 'confirmed' ? t('desk.brain.confirmed') : kind === 'hypothesis' ? t('desk.brain.hypothesis') : t('desk.brain.inferred'))
 
@@ -1747,6 +1761,27 @@ window.__ModuleLoader__.load({
           ? emptyOf('candidate')
           : h('div', { style: DESK_STYLE.rows }, candidateRows.map((item, index) =>
             brainRow(`cand-${index}`, String(item.reason ?? ''), `[${String(item.level ?? 'L1')}]`)))),
+        // 记忆：最近摘要 + 按类计数。全文看 export 分开导，这一页只给"库里有什么"。
+        block('memory', 'desk.brain.memory', memoryRows.length === 0
+          ? emptyOf('memory')
+          : h('div', null,
+            h('p', { style: DESK_STYLE.line },
+              `${t('desk.brain.memoryTotal')} ${String(memoryView.total ?? 0)}${Object.keys(memoryCats).length === 0 ? '' : `（${Object.entries(memoryCats).map(([cat, n]) => `${cat} ${String(n)}`).join(' · ')}）`}`),
+            h('div', { style: DESK_STYLE.rows }, memoryRows.map((item, index) =>
+              brainRow(`mem-${index}`, String(item.summary ?? ''),
+                `${String(item.category ?? '')}${item.time ? ` · ${String(item.time)}` : ''}`))))),
+        // 审计：行动计数 + 最近记录 + 事实修订。行动那半边是本进程内存，
+        // 重启即空——空不代表"没做过"，只代表"这一轮没留下"。
+        block('audit', 'desk.brain.audit', auditView === null
+          ? h('p', { style: DESK_STYLE.line }, t('desk.brain.auditFailed'))
+          : h('div', null,
+            h('p', { style: DESK_STYLE.line },
+              `${t('desk.brain.auditActions')} ${String(auditActions.total ?? 0)}${Object.entries(auditByStatus).filter(([, n]) => n > 0).length === 0 ? '' : `（${Object.entries(auditByStatus).filter(([, n]) => n > 0).map(([status, n]) => `${status} ${String(n)}`).join(' · ')}）`} · ${t('desk.brain.auditRevisions')} ${String(auditRevisions.length)}`),
+            h('div', { style: DESK_STYLE.rows }, auditRecent.map((entry, index) =>
+              brainRow(`aud-${index}`, `${String(entry.actionKey ?? '')}${entry.note ? `——${String(entry.note)}` : ''}`, `[${String(entry.status ?? 'pending')}]`))),
+            h('div', { style: DESK_STYLE.rows }, auditRevisions.map((item, index) =>
+              brainRow(`rev-${index}`, String(item.factId ?? ''),
+                `${String(item.revisionCount ?? 0)}${t('desk.brain.revisionTimes')}${item.lastAt ? ` · ${String(item.lastAt)}` : ''}`))))),
         h('p', { style: DESK_STYLE.note }, t('desk.brain.source')),
       )
 

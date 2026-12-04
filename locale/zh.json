@@ -4,7 +4,7 @@
     "description": "在会话头部加一个按会话生效的开关。开启时把精简的核心框架（身份、职责、配额逻辑、记录纪律、不罚原则、提醒方式）注入系统提示，把每条用户消息与模型回复折成带二级细分的台账——十类主分类往下再打 65 个 subtype（另有每类一个兜底）（称重/趋势/早饭/饮水/拨打量/考勤/扣住/坦白/扣分……），每条带结构化字段（体重值、餐次、拨打量、入睡时刻、扣住天数、坦白还是被查出、分值余额）、来源角色、about、口径版本与来源事件 id。三层记忆：跨会话累计（本地 storageDomain 小库，turn/end 后入库，scope: \"global\" 跨会话查）、长期画像（只存结论：体重最新值与趋势、配额状态机、违规计数、健康标记，注入提示词只带结论）、方法论版本（frameworkVersion 盖在每条记录上，versions 表留每个版本的框架快照，version 参数按代过滤）。默认关闭：新会话只有在用户执行 /life-ledger on，或落在 Config.autoOnDirs 列出的目录里（默认清单为空）时才会开启。未挂载 storageDomain 时降级为纯会话派生并说明原因。开关是用户专属动作：它把 /life-ledger on|off 写进会话日志，所以重开或分叉会话会恢复同一状态，agent 侧没有任何工具能替你打开。注入的框架由 persona 预设提供——默认是秘书预设，可选的 ledger-dom 预设保留归属主从框架。分类关键词、作息/体重/配额基准、口径版本与框架文本都在 Config 里改；完整方法论与版本流程留在 docs/METHOD.md。设置页有两个入口（设置一级导航「生活台账」order 16 + 内置插件页标签 order 20），共用同一张表单，只摆机器配置五张卡：运行状态（只读）、跨会话库（开关+自动开目录多行列表，加号添加/行内删除）、远端备份（开关/地址/密封模式）、账桌面板（deskPanel 开关）、完整规则书（docs/METHOD.md 一行指针）；高级折叠区（默认合上，改这里要升版本号）收分类关键词表、注入框架六段、采集角色、METHOD 路径。作息/体重/配额基准是规矩，在对话里改，不进设置页；分类兜底模型、记录容量、远端超时/队列/密钥路径是内部参数，配置键保留、页面不渲染。写入走 ctx.configForms 对 life-ledger 这一条设置镜像。"
   },
   "desk.brain.title": "大脑",
-  "desk.brain.note": "四块：系统现在怎么理解你、你的目标走到哪、它想做什么、各部分是否在动。全部只读——纠正认知在对话里说。",
+  "desk.brain.note": "六块：系统现在怎么理解你、你的目标走到哪、它想做什么、最近记了什么、谁动了什么、各部分是否在动。全部只读——纠正认知在对话里说。",
   "desk.brain.status": "状态",
   "desk.brain.facts": "记忆：事实",
   "desk.brain.cognitions": "认知：判断",
@@ -24,5 +24,12 @@
   "desk.brain.stalled": "长期没动静",
   "desk.brain.drift": "偏差",
   "desk.brain.candidates": "行动建议（不是已执行）",
+  "desk.brain.memory": "记忆",
+  "desk.brain.memoryTotal": "共",
+  "desk.brain.audit": "审计",
+  "desk.brain.auditActions": "行动",
+  "desk.brain.auditRevisions": "事实修订",
+  "desk.brain.auditFailed": "审计算不出来（宿主那一路坏了，文字账桌不受影响）。",
+  "desk.brain.revisionTimes": "次修订",
   "desk.brain.source": "数据由宿主现算（/life-ledger desk-json），这一页只排版。"
 }
