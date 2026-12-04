@@ -1886,7 +1886,7 @@ window.__ModuleLoader__.load({
       const normalDesk = h('div', { style: DESK_STYLE.subPage, 'data-cl-surface': 'desk' },
         h('div', { style: DESK_STYLE.head },
           h('h2', { style: DESK_STYLE.title }, t('desk.title')),
-          h('button', { type: 'button', style: DESK_STYLE.button, 'data-cl-action': 'desk-refresh', onClick: load }, t('desk.refresh')),
+          h('button', { type: 'button', style: DESK_STYLE.button, 'data-cl-action': 'desk-refresh', 'aria-busy': phase.status === 'loading', disabled: phase.status === 'loading', onClick: load }, phase.status === 'loading' ? t('desk.loading') : t('desk.refresh')),
         ),
         h('p', { style: DESK_STYLE.note }, t('desk.note')),
         phase.error === null ? null : h('p', { style: DESK_STYLE.status, role: 'status', 'data-cl-desk-error': 'true' }, phase.error),
