@@ -548,7 +548,7 @@ window.__ModuleLoader__.load({
       '    remote:                # { enabled, url, timeoutMs, queueLimit, sealMode, keyPath }，远端 Graphiti 出口',
     ].join('\n')
 
-    const PAGE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', alignContent: 'start', gap: 14, padding: '8px 8px 20px', minWidth: 0, color: 'var(--dsw-alias-label-primary, CanvasText)', fontSize: 13, lineHeight: '20px' }
+    const PAGE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', alignContent: 'start', gap: 14, padding: '8px 8px 20px', width: '100%', maxWidth: 1180, margin: '0 auto', minWidth: 0, boxSizing: 'border-box', color: 'var(--dsw-alias-label-primary, CanvasText)', fontSize: 13, lineHeight: '20px' }
     const CARD = {
       border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.26))',
       borderRadius: 12,
