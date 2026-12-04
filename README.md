@@ -1,252 +1,196 @@
-# life-ledger
+# Life Ledger
 
-个人生活台账：把一条条消息归成带类型的记录，折成一份会话投影，算出只含结论的画像，
-再把要注入的框架段落按所选的 persona 渲染出来。引擎是纯函数——不联网、不落盘、不调模型；
-外面套一层 DeepSeek Harness（DSH）插件，把同一套东西接进宿主：会话头部一个开关、
-系统提示里一段框架、一个查询工具、一页只读账桌。
+**把日常对话整理成可追溯的事实、认知、目标、任务与行动记录。**
 
-## 这是什么
+*Life Ledger is a DSH plugin that turns conversation-derived information into reviewable facts, evidence-linked cognition, goals, tasks, and action records.*
 
-五个可拆开的环节：
+[![Tests](https://github.com/free6589/life-ledger/actions/workflows/test.yml/badge.svg)](https://github.com/free6589/life-ledger/actions/workflows/test.yml)
+**v0.2.0** · Node.js ≥ 20 · MIT
 
-- **归类**（`lib/taxonomy.js`、`lib/fold.js`）：十类主分类往下再分细分，命中数多者胜，
-  并列取先声明。一句话没命中主分类时，细分词表还能把它救回来。另有一套正则从原文抽出
-  体重、餐次、拨打量、入睡时刻这类结构化字段。
-- **折叠**（`lib/fold.js`）：把一串会话事件折成当前状态——按类分组的记录、计数、被裁掉的条数。
-- **画像**（`lib/profile.js`）：只从记录里算结论，不存原文：体重最新值与趋势、配额状态与
-  剩余、违规计数、健康标记。
-- **注入段**（`lib/section.js`、`lib/persona.js`）：把框架六段、画像结论、按类快照拼成一段
-  文本。框架文本由 persona 预设提供。
-- **宿主接线**（`index.js`、`client.js`）：插件入口、按会话的开关、查询工具、设置页与账桌
-  面板。只有挂进 DSH 才有意义，单独 import 也能跑（入口会把引擎再导出）。
+Life Ledger 是运行在 **DeepSeek Harness（DSH）** 中的个人信息整理与管理插件。它读取已开启会话中的消息，将内容整理为结构化记录，并在宿主中提供记忆查询、认知、规划、行动记录和只读账桌。
 
-数据层（`lib/tasks.js`、`lib/goals.js`、`lib/verdicts.js`、`lib/memory.js`、`lib/remote.js`）
-也在仓库里，都是自带依赖的纯模块，可单独用。
+它不是一个脱离 DSH 独立运行的聊天应用，也不会把行动建议自动当成已执行的事。
 
-## 数字大脑能力（P1–P5）
+## 一张图看懂
 
-从"台账"往"数字大脑"走了一层。四个引擎，各有独立模块与测试：
+![Life Ledger 工作流：对话经过采集、事实整理、认知、规划、行动授权和审计](docs/assets/life-ledger-workflow.svg)
 
-| 引擎 | 模块 | 做什么 |
-| --- | --- | --- |
-| 记忆 | `lib/memory.js` + `lib/facts.js` | 事实模型 v2：来源、可信度、生命周期、修正历史、墓碑删除、导出 |
-| 认知 | `lib/cognition.js` + `lib/cognition-ledger.js` | 从事实派生判断，每条回指证据 id；用户的驳回长期生效 |
-| 规划 | `lib/tasks.js` + `lib/goals.js` | 差事有依赖与阻塞；目标六档状态 + 偏差识别（到期/临期/长期没动静） |
-| 行动 | `lib/action.js` | L0–L4 分级授权、幂等、执行审计、执行器、主动发现 |
+这张图描述的是代码中的处理边界，不代表每条消息都会自动走完整条流程：目标由用户决定，行动候选需要经过授权，执行结果才会进入行动记录。
 
-### 四个工具
+## 七个界面视图
 
-| 工具 | 做什么 |
+![Life Ledger 七视图功能示意图，非实际运行截图](docs/assets/life-ledger-views.svg)
+
+当前 Web 界面有七个视图。图中是按 `client.js` 的真实视图结构绘制的**功能示意图，不是 DSH 实际运行截图**。目前没有可供本次任务使用的真实 DSH 浏览器环境，因此没有伪造或拼接产品截图。
+
+| 视图 | 看什么 |
 | --- | --- |
-| `life_ledger` | 查账（按分类/时间/会话，跨会话用 `scope: "global"`） |
-| `life_ledger_task` | 差事：派、销、改、列 |
-| `life_ledger_goal` | 目标树（**只读**——目标的新建与结项是主人的决定） |
-| `life_ledger_cognition` | 查当前判断并按 id 纠正（驳回 / 确认 / 保留） |
+| **总览** | 关键计数、近期情况和需要留意的事项 |
+| **规划** | 目标、任务、期限、依赖关系与进度偏差 |
+| **认知** | 已确认判断、推断、待验证假设及其事实证据 |
+| **记忆** | 已记录事实、分类统计和最近记录 |
+| **行动** | 行动候选与实际执行记录，分别展示 |
+| **审计** | 行动结果、被拒绝的操作和事实修订 |
+| **生活台账** | 欠账、案底、赏罚等台账正文；只读 |
 
-### 账桌面板
+## 核心能力
 
-`/life-ledger desk` 念正文（欠账 / 案底 / 赏罚 + 认知 / 目标 / 大脑状态三段，只读）；
-大页面另有七块大脑视图（总览为首：先一句人话，再计数、要紧事、认知、目标、行动、
-记忆、审计），数据走 `/life-ledger desk-json`，两路各自加载、各自失败。
+### 记忆：让信息有出处
 
-### 会话命令（输入框里用）
+- 将开启会话中选定角色的消息整理为分类事实。
+- 记录来源、时间、结构化字段和方法论版本。
+- 支持跨会话检索、事实修订、软删除、导入和导出。
+- 长期画像保存派生结论，不把画像当作原始事实。
 
-| 命令 | 做什么 |
-| --- | --- |
-| `/life-ledger desk` | 念一遍账桌（只读） |
-| `/life-ledger desk-json` | 给界面用的结构化输出 |
-| `/life-ledger export [会话] [分类]` | 导出事实 JSON（一次最多 500 条，超了如实说截到哪） |
-| `/life-ledger import <JSON 数组>` | 导回事实（一次最多 100 条，先用 CLI `validate-import` 本地验） |
-| `/life-ledger audit [条数]` | 看审计：行动计数 + 事实修订（只读，默认 20 条） |
-| `/life-ledger search <关键词> [条数]` | 按词找事实（多词 AND，只看有效行，默认 20 条） |
-| `/life-ledger digest` | 跑周期小结（L3，需登记 `digest` 范围；默认被拒，拒了有痕） |
-| `/life-ledger act <key> [时限]` | 记下一条行动建议；加时限（如 2026-12-20 或"无"）则派成差事（L2，挂闹钟，留痕） |
+默认使用关键词分类，不会默认调用模型。模型辅助抽取需要显式切换 `extractMode` 并配置可用的 DSH 模型服务。
 
-带参命令按首词路由（`export 会话`、`audit 10` 这种全走得通；以前整串比对，带参全掉线，PR #21 修好）。
+### 认知：把事实与判断分开
 
-### 三条硬规矩
+- 从事实中派生认知，每条认知都能回指事实 ID。
+- 区分已确认、推断和待验证假设。
+- 支持确认、驳回或保留判断；缺少证据的判断不会生成。
+- 认知纠正簿只在插件运行期内存中保留；插件实例重建后会清空。
 
-1. **推断不是事实。** 事实分五类认识论：`stated` / `reported` / `extracted`（证据）
-   与 `inferred` / `hypothesis`（解释）。解释升格为证据只有一条路——用户确认
-   （`canEscalate(..., {by: 'user'})`），系统自己做不到。
-2. **推断能回指证据。** 认知引擎产出 `evidence: [事实 id]`，为空一律不产出。
-3. **不可逆的事每次都问。** L4（删除、数据外发、财务决定）不认历史批准、不认配置
-   放开，每次都要当场批准。
+### 规划：看清目标和下一步
 
-### 用户对自己的数据有什么权利
+- 目标具有状态与进度偏差识别。
+- 任务支持期限、前置依赖和阻塞关系。
+- 目标由用户决定；任务可通过 DSH 工具管理。
 
-- 改：`governFact(op: 'revise')`，旧值进 `revisions` 历史
-- 确认：`governFact(op: 'confirm')`，可顺带把假设升格
-- 删：`governFact(op: 'forget')`，墓碑软删（检索不可见、审计可见）
-- 拿：`exportFacts()`，按会话/分类/时间/认识论过滤，深拷贝独立副本
-- 找：`/life-ledger search <关键词>`，子串 + 多词 AND，只看有效行
-- 对：`life-ledger reconcile`（CLI，stdin 吃 `{mine, theirs}`），跨库同 id 分歧字段级摆出来，机器不替人选
+### 行动：建议、授权、执行分别记账
 
-## 第二版包含什么
+- 根据认知、任务和目标偏差发现行动候选。
+- 候选不等于执行；执行结果记入有界行动账（最多 500 条，内存态），并区分完成、拒绝和失败。行动账不是跨重启审计存档。
+- L3 只允许已登记范围内的可逆操作；L4 删除、数据外发、财务决定等高风险操作，每次都需要用户当场批准。
 
-| 有 | 说明 |
-| --- | --- |
-| 归类、折叠、画像、注入段 | `lib/` 下的引擎，`npm test` 覆盖 |
-| persona 预设 | `personas/secretary.json`（默认）、`personas/ledger-dom.json`（可选） |
-| 差事 / 目标 / 裁决先例 / 跨会话存储 / 远端出口 | `lib/` 下的数据层模块 |
-| **DSH 插件层** | `index.js`（宿主）、`client.js`（web 界面）、`locale/`、`cordis.patch.yml`、`icon.svg` |
-| 命令行 | `bin/life-ledger.mjs`：classify / profile / section / personas / cognize / actions / validate-import / reconcile |
-| 测试 | 44 个用例文件，554 个用例（548 过 / 0 失败 / 6 跳过） |
+### 生活台账：提供可检查的记录面板
 
-第二版改了三件事：
+- 汇总欠账、案底和赏罚等台账信息。
+- 七视图和侧边栏账桌均为只读展示，不在面板内直接核销或修改事实。
 
-1. **默认值换成中性示例值。**作息、体重目标、配额上限不再是上一个部署的私人基准：
-   `07:00 起 / 23:30 睡`、`60kg ±1`、`4 次 / 30 天`。装好就能跑，要用自己的数就在
-   Config 里改——`lib/config.js` 的 `DEFAULTS` 是唯一来源。
-2. **全量更名。**域前缀、工具名、storageDomain、投影键、包名、命令、文档标题全部统一成
-   `life_ledger` / `life-ledger` / `Life Ledger`，旧名在仓库里 0 命中。
-3. **补齐宿主层。**第一版说"DSH 接线留在私有仓"的那部分搬回来了，脱敏之后可作为插件安装。
+## 工作原理与数据边界
 
-## 安装与运行
+![Life Ledger 系统架构：DSH Host、Life Ledger 插件、Web 展示、本地存储和可选远端出口](docs/assets/life-ledger-architecture.svg)
 
-零第三方依赖，Node ≥ 20。
+- **DSH 是运行宿主。**插件通过 Host 接入会话事件、命令、工具、系统提示和配置服务。
+- **本地数据分域保存。**事实、画像与版本在 `life_ledger_memory`；目标、任务和裁决先例分别在 `life_ledger_goals`、`life_ledger_tasks`、`life_ledger_verdicts`。这些都由 DSH `storageDomain` 管理；远端数据不是本地事实的替代品。
+- **部分运行态数据不持久化。**行动账最多保留 500 条，认知纠正簿也仅在插件运行期内存中；不能把它们当作跨重启的完整历史。
+- **前端只负责展示。**Web 界面通过 `/life-ledger desk` 和 `/life-ledger desk-json` 读取 Host 生成的内容；设置写入经过 Host 的配置表单与 Schema 校验。
+- **远端出口默认关闭。**只有显式启用后才会向可选的 Graphiti 出口发送数据；密封模式默认是 `sealed`。
+- **事实、推断与假设分开。**认知保留证据引用，用户可以纠正判断。
+- **建议不是执行。**行动候选与执行记录分开；L3 需要范围授权且必须可逆，L4 每次需要当场批准。
+- **账桌只读。**设置页能改的是配置，不会绕过 Host 直接写本地配置文件。
 
-### 当库用 / 当命令行用
+如果 DSH 环境没有挂载跨会话 `storageDomain`，插件会降级为会话内派生；跨会话记忆不会因此变成可用状态。
+
+## 安装与快速开始
+
+**要求：** Node.js 20 或更新版本，并已运行 DSH。
+
+### 1. 获取插件包
 
 ```bash
-npm install          # 无第三方依赖，只是建个 node_modules 让 import 解析
-npm test
-npm run check
-
-life-ledger classify "体重 58.6kg"
-# { "category": "weight", "subtype": "weigh", "about": "sub", "fields": { "valueKg": 58.6 } }
-
-life-ledger section --persona ledger-dom | head -3   # 看主从预设的注入段
-echo '[]' | life-ledger profile                     # 空账的画像结论
-life-ledger personas                                # 列出可选预设
+git clone https://github.com/free6589/life-ledger.git
+cd life-ledger
+npm pack
 ```
 
-从本地包或其他项目里引用：
+`npm pack` 会在当前目录生成 `life-ledger-0.2.0.tgz`。
 
-```bash
-npm install /path/to/life-ledger-0.2.0.tgz
-```
+### 2. 通过 DSH Plugin Manager 安装
 
-```js
-// 包根同时是插件入口与引擎入口：引擎面原样再导出一遍，库的用法不断
-import { classifyMessage, resolveConfig, deriveProfile, profileLines, renderSection } from 'life-ledger'
-// 只想拿引擎、不想碰宿主文件时：
-import { classifyMessage } from 'life-ledger/engine'
-
-const record = classifyMessage('昨晚 23:40 睡，今早 58.6kg')
-const config = resolveConfig({ persona: 'secretary' })
-const profile = deriveProfile([record], config)
-console.log(profileLines(profile).join('\n'))
-```
-
-### 当 DSH 插件装
-
-包里带了 `cordis.patch.yml`（bundle patch，本体 + 可选 preset）与 `client.js`（web 界面），所以它是一份
-完整的 bundle。在 DSH 里安装：
-
-```
-plugin_manager  action: install_bundle   target: /path/to/life-ledger-0.2.0.tgz
-```
-
-装完 `cordis.patch.yml` 会插两行：
-
-- `life-ledger`——插件本体，应用级。开关仍是按会话、默认关闭：任何目录的会话都要用户自己
-  `/life-ledger on` 才开启。
-- `preset-life-ledger`——可选 agent preset，把同一个插件装进一个会话组合里，供"这个工作区
-  专用"的会话选用。没被选中时它只是一条定义，不产生任何行为。
-
-要用自己的目录自动开、或关掉跨会话库，在 profile 的 `cordis.patch.yml` 里加同名行覆盖配置：
+在 DSH 的 Plugin Manager 中调用 `install_bundle`，把 `target` 指向刚生成的 tarball 完整路径：
 
 ```yaml
-- insert:
-    - id: life-ledger
-      name: life-ledger
-      config: { autoOnDirs: ['/srv/life-ledger-workspace'], memory: true }
+action: install_bundle
+target: /absolute/path/to/life-ledger-0.2.0.tgz
 ```
 
-设置页里能改的是机器配置（运行状态、跨会话库、远端出口、账桌面板、L3 预授权范围、
-数据进出口、高级区的分类关键词、框架文本与文档路径）；作息/体重/配额基准是规矩，
-在对话里改，不进设置页。
+以上是 Plugin Manager 操作参数，不是终端命令。安装包内的 `cordis.patch.yml` 会注册插件本体和可选的 `life-ledger` preset。
 
-## persona：默认中性秘书
+### 3. 在会话中开启
 
-注入框架的六段（身份、职责、配额逻辑、记录纪律、不罚原则、提醒方式）以及段落标签、
-配额用词，全部由 persona 预设提供。默认是 `secretary`——一个只记账、只核对、只提醒的秘书，
-不带任何主从角色。
-
-`ledger-dom` 是可选预设，保留原始的归属主从框架。它**只在显式选择时**生效：
-
-```js
-resolveConfig({ persona: 'ledger-dom' })   // 切到主从预设
+```text
+/life-ledger status
+/life-ledger on
+/life-ledger desk
+/life-ledger off
 ```
 
-写一份自己的预设：复制 `personas/secretary.json` 改文字，放进 `personas/`，再到
-`lib/persona.js` 的 `PRESET_FILES` 清单里登记 id，就能用 `persona: '<你的 id>'` 选中。
-预设只换注入文本与用词，不改分类表、不改画像字段。
+开关按会话生效，默认关闭。开启后，该会话的消息才会进入记录流程；关闭后停止本会话的注入和记录。`/life-ledger desk` 输出只读文字账桌。要看七视图，在 DSH 侧边栏打开「生活台账」面板。
 
-## 命名
+常用命令：
 
-三套写法，各管一段，都从旧名换过来了：
-
-| 形态 | 用在哪 |
+| 命令 | 用途 |
 | --- | --- |
-| `life_ledger` | 域前缀（`life_ledger_memory`、`life_ledger_tasks`、`life_ledger_goals`、`life_ledger_verdicts`、`life_ledger_extractions`）、查询工具名 `life_ledger`、差事工具名 `life_ledger_task` |
-| `life-ledger` | 包名、`/life-ledger on\|off\|status\|desk` 命令、插件行 id、设置页命名空间、模块注册 id |
-| `Life Ledger` / `lifeLedger` | 文档标题、宿主投影键 `lifeLedger` |
+| `/life-ledger status` | 查看本会话开关状态 |
+| `/life-ledger desk` | 查看只读文字账桌 |
+| `/life-ledger search <关键词> [条数]` | 搜索事实 |
+| `/life-ledger audit [条数]` | 查看行动与事实修订审计 |
+| `/life-ledger export [会话] [分类]` | 导出事实 JSON |
+| `/life-ledger import <JSON数组>` | 导入事实；每次最多 100 条 |
+| `/life-ledger digest` | 生成周期小结；默认没有 L3 预授权时会被拒绝并留痕 |
+| `/life-ledger act <key> [时限]` | 记录行动建议；提供时限时可派成任务 |
 
-旧域前缀的三种写法（蛇形、连字符、驼峰）在仓库、测试、文档、locale 里都是 0 命中；
-`tests/plugin-layer.test.mjs` 有一条扫描钉着这件事，避免下一次复制粘贴又带回来。
-
-## 目录结构
-
-```
-life-ledger/
-  index.js        Host 插件入口（apply / Config / inject），同时把引擎再导出
-  client.js       web 界面那半边：会话开关、设置页、账桌面板
-  cordis.patch.yml  bundle patch 示例（本体 + 可选 preset）
-  locale/         Plugin Manager 读的标题与描述（en / zh）
-  icon.svg        插件图标
-  lib/            引擎与数据层（persona.js 加载预设，config.js 管默认值与校验）
-  personas/       secretary.json（默认）、ledger-dom.json（可选）
-  bin/            life-ledger 命令行
-  docs/METHOD.md  归类与口径的方法论文档（版本史在里面）
-  tests/          node:test 用例（24 个文件）
-  README.md
-  PRIVACY-REVIEW.md  原私有仓每个路径的去留结论
-  VERIFICATION.md    第一版与第二版的验证记录
-```
-
-## 测试
+### 本地开发与测试
 
 ```bash
-npm test        # 554 tests / 548 pass / 0 fail / 6 skip
-npm run check   # index.js、client.js、lib/*.js、bin/*.mjs 逐个 node --check，外加三份 JSON 能解析
+npm install
+npm run check
+npm test
 ```
 
-其中 6 条 skip 是「真实模型层」用例：公开版没有装模型抽取后端，用例检测到缺实现后自行跳过，
-不是被压成静默通过。详见 `VERIFICATION.md`。
+项目无第三方运行时依赖。CLI 入口为 `bin/life-ledger.mjs`，可通过 npm 包的 `life-ledger` 命令使用。
 
-`tests/plugin-layer.test.mjs`（10 条）测的不是账本逻辑，而是"这个包真的能当插件装"：清单里
-指的文件都在、bundle patch 的名字与包名对得上、浏览器那半边的注册 id 与包名一致、入口能
-import 出 `apply` / `Config` / `inject`，以及运行时文件里没有私路径、私地址、私密钥与私有
-文档名。
+## 配置从哪里开始
 
-## 隐私与数据
+设置页分组管理机器配置。高级配置不必全部改动，建议先理解下面几项：
 
-引擎本身不发网络请求、不读本机文件、不调模型。装上插件之后才有落盘与宿主调用，都写在
-`PRIVACY-REVIEW.md` 里：
+| 配置方向 | 关键项 | 作用 |
+| --- | --- | --- |
+| **基础运行** | `roles`、`autoOnDirs`、`deskPanel` | 选择采集角色、目录级自动开启范围和账桌入口 |
+| **记忆与存储** | `memory`、`injectFiles`、`maxRecords` | 控制跨会话记忆写入、可选提示文件和会话记录容量 |
+| **分类规则** | `categories`、`extractMode`、`classifyModel`、`frameworkVersion` | 调整分类方式；规则口径变化时按方法论文档升级版本 |
+| **行动与安全** | `actionGrants` | 登记 L3 可逆操作的允许范围；默认空数组 |
+| **远端出口** | `remote.enabled`、`remote.url`、`remote.sealMode` | 配置可选远端出口；默认关闭，密封模式默认 `sealed` |
 
-- 跨会话库落在 `~/.dsh/storages/life_ledger_*` 下，目录 0700、文件 0600。
-- `lib/remote.js` 的远端出口默认 `enabled: false`，关闭时是彻底的 no-op；密钥只存路径字符串，
-  插件从不读密钥内容。
-- `injectFiles` 默认空清单，公开版不注入任何本机文件。
-- 原私有仓里的真实会话、人物档案、部署配置一律没有进这个仓库，逐条结论见 `PRIVACY-REVIEW.md`。
+会话开关 `/life-ledger on|off` 与全局机器配置是两回事。不要通过 `autoOnDirs` 代替对会话开关行为的理解。
 
-## 路线图
+## 项目结构
 
-活的清单在 `docs/ROADMAP.md`（"仍未做的"一节按优先级列，含诚实差距：真机链路 BLOCKED、
-跨进程并发收口中残差为 LWW 静默丢失、真 Graphiti 端到端无服务）。README 不再另存一份，避免两处分叉。
+```text
+life-ledger/
+├── index.js              # DSH Host 插件入口、命令和工具
+├── client.js             # Web 设置页、会话开关和只读账桌
+├── cordis.patch.yml      # DSH bundle 与 preset 装配
+├── lib/
+│   ├── facts.js          # 事实治理、导入导出与搜索
+│   ├── cognition.js      # 认知派生
+│   ├── goals.js          # 目标与偏差
+│   ├── tasks.js          # 任务与依赖
+│   ├── action.js         # 授权、执行与行动记录
+│   ├── memory.js         # DSH 跨会话存储桥
+│   └── remote.js         # 可选远端出口
+├── personas/             # 默认 secretary 与可选 ledger-dom
+├── bin/                  # CLI
+├── locale/               # 中英文界面文案
+├── docs/                 # 方法论、路线图与状态记录
+└── tests/                # Node.js 测试
+```
 
-## License
+## 深入文档
 
-MIT，见 `LICENSE`。
+- [方法论与分类规则](docs/METHOD.md) —— 分类、抽取、画像和版本变更。
+- [隐私审查](PRIVACY-REVIEW.md) —— 数据范围、敏感路径和远端边界。
+- [升级路线图](docs/ROADMAP.md) —— 已完成内容、取舍和剩余差距。
+- [验证记录](VERIFICATION.md) —— 曾执行的验证及环境限制。
+- [项目状态账本](docs/STATUS.md) —— 阶段总结；其中统计数字属于该文档记录时点。
+- [DSH 插件入口](index.js) · [Web 界面](client.js) · [配置定义](lib/config.js) · [许可证](LICENSE)。
+
+## 设计边界
+
+Life Ledger 不承诺替用户决定目标，也不把模型推断自动升级成事实。它提供的是一套可追溯的数据整理、认知和行动记录机制；哪些信息进入台账、哪些判断被确认、哪些行动获准执行，仍由用户控制。
+
+---
+
+**Life Ledger · Record clearly. Think with evidence. Act with permission.**

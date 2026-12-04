@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1040" viewBox="0 0 1600 1040" role="img" aria-labelledby="title desc">
+  <title id="title">Life Ledger 系统架构与数据边界</title>
+  <desc id="desc">DSH Host 提供运行时服务和 storageDomain。Life Ledger 插件通过 Host 接入会话、工具、命令和配置，Web 层只读展示 Host 输出。事实、目标、任务与裁决先例分别进入四个本地存储域；行动账与认知纠正簿仅为运行期内存数据。Graphiti 远端出口默认关闭。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#758872"/></marker>
+    <style>
+      .bg{fill:#F6F5F0}.host{fill:#ECF0E8;stroke:#C9D2C4;stroke-width:2}.card{fill:#fff;stroke:#D9DED4;stroke-width:2}.green{fill:#E6EEE3;stroke:#A7B9A1;stroke-width:2}.sand{fill:#F7F3E9;stroke:#D8CBA8;stroke-width:2;stroke-dasharray:8 6}
+      .ink{fill:#26332C}.muted{fill:#68756C}.line{stroke:#849681;stroke-width:3;fill:none;marker-end:url(#arrow)}.dash{stroke:#A58D5F;stroke-width:2.5;fill:none;stroke-dasharray:7 7;marker-end:url(#arrow)}
+      .title{font:700 34px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#26332C}.sub{font:16px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#68756C}
+      .h{font:700 23px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#26332C}.p{font:16px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#56645A}
+      .s{font:14px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#657167}.k{font:700 14px Inter,sans-serif;letter-spacing:1.2px;fill:#6F866D}
+    </style>
+  </defs>
+  <rect class="bg" width="1600" height="1040" rx="28"/>
+  <text class="title" x="72" y="78">系统由 DSH 托管，数据按职责分域</text>
+  <text class="sub" x="72" y="112">Host 管理运行时、存储和配置入口；Life Ledger 提供事实模型、认知规则与只读展示</text>
+
+  <rect class="host" x="56" y="150" width="1488" height="828" rx="26"/>
+  <text class="k" x="88" y="190">DSH HOST / RUNTIME</text>
+
+  <rect class="card" x="88" y="220" width="330" height="150" rx="18"/>
+  <text class="h" x="116" y="264">会话与宿主服务</text>
+  <text class="p" x="116" y="300">Session events · Commands · Tools</text>
+  <text class="s" x="116" y="334">系统提示、LLM 服务与会话投影</text>
+
+  <path class="line" d="M422 294 H488"/>
+  <rect class="green" x="496" y="220" width="500" height="150" rx="18"/>
+  <text class="k" x="526" y="254">LIFE LEDGER HOST PLUGIN</text>
+  <text class="h" x="526" y="294">index.js · Host 接线</text>
+  <text class="p" x="526" y="326">采集开关 / 分类抽取 / 工具 / 授权 / 审计</text>
+  <text class="s" x="526" y="352">默认关键词模式；模型抽取需显式配置</text>
+
+  <path class="line" d="M1000 294 H1066"/>
+  <rect class="card" x="1074" y="220" width="420" height="150" rx="18"/>
+  <text class="h" x="1102" y="264">Web 展示层</text>
+  <text class="p" x="1102" y="300">client.js · 七视图与设置页</text>
+  <text class="s" x="1102" y="334">desk / desk-json 读取 Host 生成结果</text>
+
+  <path class="line" d="M746 372 V420"/>
+  <rect class="card" x="350" y="430" width="900" height="142" rx="20"/>
+  <text class="k" x="384" y="466">LIFE LEDGER ENGINE / lib</text>
+  <text class="h" x="384" y="508">事实与认知处理</text>
+  <text class="p" x="384" y="542">facts · cognition · goals · tasks · action · audit · overview</text>
+  <text class="s" x="384" y="562">认知由事实派生；目标和任务独立落盘；行动执行前经过授权闸</text>
+
+  <rect x="88" y="414" width="210" height="188" rx="16" fill="#F5F4EE" stroke="#E2DFD4"/>
+  <text class="k" x="112" y="450">WRITE BOUNDARY</text>
+  <text class="h" x="112" y="490">配置写入</text>
+  <text class="s" x="112" y="528">Web 表单</text>
+  <text class="s" x="112" y="554">→ Host configForms</text>
+  <text class="s" x="112" y="580">→ Schema 校验</text>
+  <text class="s" x="112" y="606">不直接写配置文件</text>
+
+  <path class="line" d="M800 576 V642"/>
+  <text class="k" x="88" y="668">LOCAL STORAGE / DSH storageDomain</text>
+  <rect class="green" x="88" y="690" width="304" height="144" rx="18"/>
+  <text class="k" x="116" y="724">FACT SOURCE</text>
+  <text class="h" x="116" y="764">life_ledger_memory</text>
+  <text class="p" x="116" y="798">facts · profile · versions</text>
+
+  <rect class="card" x="416" y="690" width="250" height="144" rx="18"/>
+  <text class="k" x="442" y="724">GOALS</text>
+  <text class="h" x="442" y="764">life_ledger_goals</text>
+  <text class="p" x="442" y="798">长期目标与阶段</text>
+
+  <rect class="card" x="690" y="690" width="250" height="144" rx="18"/>
+  <text class="k" x="716" y="724">TASKS</text>
+  <text class="h" x="716" y="764">life_ledger_tasks</text>
+  <text class="p" x="716" y="798">差事、期限与核销</text>
+
+  <rect class="card" x="964" y="690" width="270" height="144" rx="18"/>
+  <text class="k" x="990" y="724">PRECEDENTS</text>
+  <text class="h" x="990" y="764">life_ledger_verdicts</text>
+  <text class="p" x="990" y="798">裁决先例卡</text>
+
+  <rect class="sand" x="88" y="864" width="1146" height="82" rx="16"/>
+  <text class="k" x="116" y="896">RUNTIME ONLY / NOT PERSISTED</text>
+  <text class="p" x="116" y="926">行动账（最多 500 条）与认知纠正簿为内存态；插件实例重建后不保留为跨重启历史</text>
+
+  <path class="dash" d="M240 690 V650 H1390 V690"/>
+  <rect class="sand" x="1288" y="690" width="206" height="256" rx="18"/>
+  <text class="k" x="1314" y="724">OPTIONAL REMOTE</text>
+  <text class="h" x="1314" y="764">Graphiti</text>
+  <text class="p" x="1314" y="800">可选事实出口</text>
+  <text class="s" x="1314" y="834">默认关闭</text>
+  <text class="s" x="1314" y="860">sealed 密封模式</text>
+  <text class="s" x="1314" y="904">不取代本地真源</text>
+
+  <text class="s" x="88" y="1008">说明：未挂载 storageDomain 时记忆能力降级为会话内派生；远端连接仅为可选出口。</text>
+</svg>
