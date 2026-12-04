@@ -45,13 +45,24 @@
 
 ### 账桌面板
 
-`/life-ledger desk` 除了欠账 / 案底 / 赏罚，还念三段：
+`/life-ledger desk` 念正文（欠账 / 案底 / 赏罚 + 认知 / 目标 / 大脑状态三段，只读）；
+大页面另有七块大脑视图（总览为首：先一句人话，再计数、要紧事、认知、目标、行动、
+记忆、审计），数据走 `/life-ledger desk-json`，两路各自加载、各自失败。
 
-- **认知**：当前有效判断（过期的、被驳回的不出现）
-- **目标**：目标树 + 进度 + 偏差
-- **大脑状态**：四个引擎各一句——记忆多少条、认知几条、目标几条在走、行动几条记录
+### 会话命令（输入框里用）
 
-外加行动建议（`/life-ledger act <key>` 记下一条）。三块都只读。
+| 命令 | 做什么 |
+| --- | --- |
+| `/life-ledger desk` | 念一遍账桌（只读） |
+| `/life-ledger desk-json` | 给界面用的结构化输出 |
+| `/life-ledger export [会话] [分类]` | 导出事实 JSON（一次最多 500 条，超了如实说截到哪） |
+| `/life-ledger import <JSON 数组>` | 导回事实（一次最多 100 条，先用 CLI `validate-import` 本地验） |
+| `/life-ledger audit [条数]` | 看审计：行动计数 + 事实修订（只读，默认 20 条） |
+| `/life-ledger search <关键词> [条数]` | 按词找事实（多词 AND，只看有效行，默认 20 条） |
+| `/life-ledger digest` | 跑周期小结（L3，需登记 `digest` 范围；默认被拒，拒了有痕） |
+| `/life-ledger act <key>` | 记下一条行动建议 |
+
+带参命令按首词路由（`export 会话`、`audit 10` 这种全走得通；以前整串比对，带参全掉线，PR #21 修好）。
 
 ### 三条硬规矩
 
@@ -68,6 +79,8 @@
 - 确认：`governFact(op: 'confirm')`，可顺带把假设升格
 - 删：`governFact(op: 'forget')`，墓碑软删（检索不可见、审计可见）
 - 拿：`exportFacts()`，按会话/分类/时间/认识论过滤，深拷贝独立副本
+- 找：`/life-ledger search <关键词>`，子串 + 多词 AND，只看有效行
+- 对：`life-ledger reconcile`（CLI，stdin 吃 `{mine, theirs}`），跨库同 id 分歧字段级摆出来，机器不替人选
 
 ## 第二版包含什么
 
@@ -77,8 +90,8 @@
 | persona 预设 | `personas/secretary.json`（默认）、`personas/ledger-dom.json`（可选） |
 | 差事 / 目标 / 裁决先例 / 跨会话存储 / 远端出口 | `lib/` 下的数据层模块 |
 | **DSH 插件层** | `index.js`（宿主）、`client.js`（web 界面）、`locale/`、`cordis.patch.yml`、`icon.svg` |
-| 命令行 | `bin/life-ledger.mjs`：classify / profile / section / personas |
-| 测试 | 24 个用例文件，316 个用例（310 过 / 0 失败 / 6 跳过） |
+| 命令行 | `bin/life-ledger.mjs`：classify / profile / section / personas / cognize / actions / validate-import / reconcile |
+| 测试 | 44 个用例文件，554 个用例（548 过 / 0 失败 / 6 跳过） |
 
 第二版改了三件事：
 
@@ -128,7 +141,7 @@ console.log(profileLines(profile).join('\n'))
 
 ### 当 DSH 插件装
 
-包里带了 `dsh.bundle.patch`（`cordis.patch.yml`）与 `dsh.client`（web 界面），所以它是一份
+包里带了 `cordis.patch.yml`（bundle patch，本体 + 可选 preset）与 `client.js`（web 界面），所以它是一份
 完整的 bundle。在 DSH 里安装：
 
 ```
@@ -151,8 +164,9 @@ plugin_manager  action: install_bundle   target: /path/to/life-ledger-0.2.0.tgz
       config: { autoOnDirs: ['/srv/life-ledger-workspace'], memory: true }
 ```
 
-设置页里能改的是机器配置（跨会话库、远端出口、账桌面板、高级区的关键词与框架文本）；
-作息/体重/配额基准是规矩，在对话里改，不进设置页。
+设置页里能改的是机器配置（运行状态、跨会话库、远端出口、账桌面板、L3 预授权范围、
+数据进出口、高级区的分类关键词、框架文本与文档路径）；作息/体重/配额基准是规矩，
+在对话里改，不进设置页。
 
 ## persona：默认中性秘书
 
@@ -205,14 +219,14 @@ life-ledger/
 ## 测试
 
 ```bash
-npm test        # 316 tests / 310 pass / 0 fail / 6 skip
+npm test        # 554 tests / 548 pass / 0 fail / 6 skip
 npm run check   # index.js、client.js、lib/*.js、bin/*.mjs 逐个 node --check，外加三份 JSON 能解析
 ```
 
 其中 6 条 skip 是「真实模型层」用例：公开版没有装模型抽取后端，用例检测到缺实现后自行跳过，
 不是被压成静默通过。详见 `VERIFICATION.md`。
 
-`tests/plugin-layer.test.mjs`（9 条）测的不是账本逻辑，而是"这个包真的能当插件装"：清单里
+`tests/plugin-layer.test.mjs`（10 条）测的不是账本逻辑，而是"这个包真的能当插件装"：清单里
 指的文件都在、bundle patch 的名字与包名对得上、浏览器那半边的注册 id 与包名一致、入口能
 import 出 `apply` / `Config` / `inject`，以及运行时文件里没有私路径、私地址、私密钥与私有
 文档名。
@@ -230,9 +244,8 @@ import 出 `apply` / `Config` / `inject`，以及运行时文件里没有私路�
 
 ## 路线图
 
-- v0.3：把跨会话存储抽成一个可替换的适配器（内存 / 文件 / 自定义后端）。
-- v0.4：模型抽取后端改为可注入的 completer，开箱只有关键词路径。
-- v0.5：设置页与配置 schema 拆出宿主无关的一层，让引擎也能在别的宿主上用。
+活的清单在 `docs/ROADMAP.md`（"仍未做的"一节按优先级列，含诚实差距：真机链路 BLOCKED、
+跨进程并发缺互斥机制、真 Graphiti 端到端无服务）。README 不再另存一份，避免两处分叉。
 
 ## License
 
