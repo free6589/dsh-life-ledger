@@ -51,6 +51,7 @@ import { CASE_TYPES, CASE_TYPE_LABELS, createVerdictStore } from './lib/verdicts
 import { activeCognitions, cognitionIdOf, deriveCognitions, renderCognitionBlock } from './lib/cognition.js'
 import { applyDispositions, dispositionOf } from './lib/cognition-ledger.js'
 import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
+import { buildDigestAction, renderDigestText } from './lib/action-kinds.js'
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
 import { exportFacts, findConflicts, importFacts, memorySample, searchFacts } from './lib/facts.js'
 import { renderAuditBlock, summarizeAudit } from './lib/audit.js'
@@ -2565,8 +2566,8 @@ export async function apply(ctx, rawConfig) {
     commandRuntime = commandCtx.commands
     commandCtx.commands.register({
       name: COMMAND_NAME,
-      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`import <JSON数组>` 导回事实（一次最多 100 条）；`audit [n]` 看审计（只读）；`search <关键词> [条数]` 按词找事实；`act <key>` 记下一条建议',
-      input: { hint: 'on|off|status|desk|desk-json|export|import|audit|search|act <key>' },
+      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`import <JSON数组>` 导回事实（一次最多 100 条）；`audit [n]` 看审计（只读）；`search <关键词> [条数]` 按词找事实；`digest` 跑周期小结（L3，需登记 digest 范围）；`act <key>` 记下一条建议',
+      input: { hint: 'on|off|status|desk|desk-json|export|import|audit|search|digest|act <key>' },
       handler: ({ agent, rawInput }) => {
         const word = rawInput.trim().toLowerCase()
         // 子命令是首词：`parseCommand` 给的 rawInput 带前导空格、后跟整段参数
@@ -2652,6 +2653,57 @@ export async function apply(ctx, rawConfig) {
             lines.push(`已排队写入 ${kept.length} 条（异步落盘，用 export / desk 验证下一眼）。`)
           }
           return { kind: 'success', text: lines.join('\n') }
+        }
+        // 周期小结：`/life-ledger digest`
+        //
+        // L3 的第一个 kind——"有门无路"到"有路可走"的分界。纯计算：总览算成一段话，
+        // 文本落行动账的 result 里（执行与留痕是同一件事）。按天去重：
+        // 同一天跑第二次走执行器判重（skipped）。
+        //
+        // 处理器是同步的（act 同例）：正文现算现给，记账走 Promise。
+        // 默认配置（actionGrants 为空）下会被拒——拒了也有痕：
+        // 去设置页把 digest 登记上，或跑 audit 看拒的理由。
+        if (word === 'digest') {
+          try {
+            const facts = (() => { try { return memory.factsSnapshot() } catch { return [] } })()
+            const rows = Array.isArray(facts) && facts.length > 0 ? facts : []
+            const goalRows = (() => { try { return goals.tree() } catch { return [] } })()
+            const driftRows = (() => { try { return goalDrift(goals.list(), { now: new Date() }) } catch { return [] } })()
+            const total = (() => {
+              try { return memorySample(rows, { limit: 1 }).total } catch { return 0 }
+            })()
+            const overview = summarizeOverview({
+              goals: goalRows,
+              drifts: driftRows,
+              candidates: [],
+              memoryTotal: total,
+              now: new Date(),
+            })
+            const at = new Date().toISOString()
+            const action = buildDigestAction({ overview, at })
+            const text = renderDigestText(overview)
+            // perform 只包纯计算：读的全是上面已经算好的数，不重新读库。
+            const done = executor.run({ action, perform: () => ({ text }) })
+            void done.then(
+              outcome => {
+                if (outcome.ok !== true && outcome.status !== 'skipped') {
+                  ctx.logger?.warn('life-ledger: digest 没记成（%s）', outcome.reason)
+                }
+              },
+              error => {
+                ctx.logger?.warn('life-ledger: digest 执行失败：%s', error instanceof Error ? error.message : String(error))
+              },
+            )
+            return {
+              kind: 'success',
+              text: `${text}\n已送行动账记入（${action.actionKey}；结果以 /life-ledger audit 为准——没登记 digest 范围会被拒，拒了也有痕）。`,
+            }
+          } catch (cause) {
+            return {
+              kind: 'error',
+              text: '小结算不出来：' + (cause instanceof Error ? cause.message : String(cause)),
+            }
+          }
         }
         // 检索：`/life-ledger search <关键词> [条数]`
         //
