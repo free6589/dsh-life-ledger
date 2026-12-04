@@ -22,3 +22,5 @@ jobs:
         run: npm run check
       - name: Unit tests
         run: npm test
+      - name: Lifecycle tests
+        run: npm run test:lifecycle
