@@ -124,3 +124,32 @@ test('renderAuditBlock：空视图与有内容视图', () => {
   assert.throws(() => renderAuditBlock(null), /needs a .* view/)
   assert.throws(() => renderAuditBlock('x'), /needs a .* view/)
 })
+
+test('水位行：给了就归一 + 中英两句，缺席/坏数就 null（审计照跑）', () => {
+  const view = summarizeAudit({
+    now: AT,
+    watermark: { resyncs: 3, scanned: 120, adopted: 2, dropped: 1 },
+  })
+  assert.deepEqual(
+    { resyncs: view.watermark.resyncs, adopted: view.watermark.adopted, dropped: view.watermark.dropped },
+    { resyncs: 3, adopted: 2, dropped: 1 },
+  )
+  assert.match(view.watermark.textZh, /重读 3 次，收养 2 行，丢弃 1 行/)
+  assert.match(view.watermark.textEn, /re-read 3 times, 2 rows adopted, 1 dropped/)
+  // 缺席、null、坏数一律 null——审计缺一行比编一行诚实。
+  assert.equal(summarizeAudit({ now: AT }).watermark, null)
+  assert.equal(summarizeAudit({ now: AT, watermark: null }).watermark, null)
+  assert.equal(summarizeAudit({ now: AT, watermark: { resyncs: -1, adopted: 0, dropped: 0 } }).watermark, null)
+  assert.equal(summarizeAudit({ now: AT, watermark: { resyncs: 1.5, adopted: 0, dropped: 0 } }).watermark, null)
+  assert.equal(summarizeAudit({ now: AT, watermark: 'ok' }).watermark, null)
+})
+
+test('renderAuditBlock：水位行有就显、没有就不显半句', () => {
+  const withWater = renderAuditBlock(summarizeAudit({
+    now: AT,
+    watermark: { resyncs: 1, scanned: 10, adopted: 0, dropped: 0 },
+  }))
+  assert.match(withWater, /跨写者收敛：水位重读 1 次，收养 0 行，丢弃 0 行/)
+  const withoutWater = renderAuditBlock(summarizeAudit({ now: AT }))
+  assert.doesNotMatch(withoutWater, /跨写者收敛/)
+})

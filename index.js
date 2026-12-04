@@ -2769,6 +2769,8 @@ export async function apply(ctx, rawConfig) {
               facts: (() => { try { return memory.factsSnapshot() } catch { return [] } })(),
               now: new Date(),
               limit: arg,
+              // 水位账：桥的跨写者收敛计数。库不可用时 null，审计照跑、水位行不显。
+              watermark: (() => { try { return memory.watermarkAudit() } catch { return null } })(),
             })
             return { kind: 'success', text: renderAuditBlock(view) }
           } catch (cause) {
@@ -2870,6 +2872,7 @@ export async function apply(ctx, rawConfig) {
               facts: (() => { try { return memory.factsSnapshot() } catch { return [] } })(),
               now: new Date(),
               limit: 10,
+              watermark: (() => { try { return memory.watermarkAudit() } catch { return null } })(),
             })
           } catch {
             auditView = null
