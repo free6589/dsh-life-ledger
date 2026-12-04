@@ -1793,6 +1793,9 @@ window.__ModuleLoader__.load({
       const driftRows = Array.isArray(raw && raw.drifts) ? raw.drifts : []
       const candidateRows = Array.isArray(raw && raw.candidates) ? raw.candidates : []
       const actionRows = Array.isArray(raw && raw.actions) ? raw.actions : []
+      // 差事本：desk-json 整包里本来就有（payload.tasks），之前这一页没摆——
+      // 任务中心与行动中心的数据早到了，缺的是两块排版，不是数据口（§8 路由评估同理）。
+      const taskRows = Array.isArray(raw && raw.tasks) ? raw.tasks : []
       const brainStats = (raw && raw.stats) || {}
       // 记忆与审计：PR #17 起宿主在 desk-json 里给数据，这一页只排版。
       // 缺了就是空（老宿主/坏块），不 whole 页报错——与上面各块同一口径。
@@ -1874,6 +1877,20 @@ window.__ModuleLoader__.load({
                     : goal.status === 'failed' ? t('desk.brain.failed') : t('desk.brain.dropped')
             return brainRow(`goal-${index}`, `${'　'.repeat(depth)}${String(goal.title ?? '')}`, mark)
           }))),
+        // 差事：任务中心。状态四档，overdue 复用现成的"到期未结"。
+        // 只摆前 10 条，计数行说总数——本子长起来页面不跟着长。
+        block('tasks', 'desk.brain.tasks', taskRows.length === 0
+          ? emptyOf('tasks')
+          : h('div', null,
+            h('p', { style: DESK_STYLE.line },
+              `${t('desk.brain.memoryTotal')} ${String(taskRows.length)}`),
+            h('div', { style: DESK_STYLE.rows }, taskRows.slice(0, 10).map((task, index) => {
+              const mark = task.status === 'overdue' ? t('desk.brain.overdue')
+                : task.status === 'blocked' ? t('desk.brain.taskBlocked')
+                  : task.status === 'completed' ? t('desk.brain.taskDone') : t('desk.brain.taskPending')
+              const when = task.deadline ? ` · ${String(task.deadline).slice(0, 10)}` : ''
+              return brainRow(`task-${index}`, `${String(task.taskContent ?? '')}${when}`, mark)
+            })))),
         driftRows.length === 0 ? null : block('drift', 'desk.brain.drift',
           h('div', { style: DESK_STYLE.rows }, driftRows.map((row, index) =>
             brainRow(`drift-${index}`, `${String(row.title ?? '')}：${String(row.detail ?? '')}`,
@@ -1884,6 +1901,16 @@ window.__ModuleLoader__.load({
           ? emptyOf('candidate')
           : h('div', { style: DESK_STYLE.rows }, candidateRows.map((item, index) =>
             brainRow(`cand-${index}`, String(item.reason ?? ''), `[${String(item.level ?? 'L1')}]`)))),
+        // 行动中心：行动账最近 10 条（新的在前，审计命令同序）。
+        // 账是本进程内存，重启即空——状态块只报数，这里给明细。
+        block('actions', 'desk.brain.actions', actionRows.length === 0
+          ? emptyOf('actions')
+          : h('div', null,
+            h('p', { style: DESK_STYLE.line },
+              `${t('desk.brain.memoryTotal')} ${String(actionRows.length)}`),
+            h('div', { style: DESK_STYLE.rows }, actionRows.slice(-10).reverse().map((entry, index) =>
+              brainRow(`act-${index}`, `${String(entry.actionKey ?? '')}${entry.note ? `——${String(entry.note)}` : ''}`,
+                `[${String(entry.status ?? 'pending')}] ${String(entry.level ?? '')} ${String(entry.kind ?? '')}`))))),
         // 记忆：最近摘要 + 按类计数。全文看 export 分开导，这一页只给"库里有什么"。
         block('memory', 'desk.brain.memory', memoryRows.length === 0
           ? emptyOf('memory')
