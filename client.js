@@ -1333,20 +1333,6 @@ window.__ModuleLoader__.load({
           )),
         ]),
 
-        // 4. 账桌面板 — 开关。关掉后账桌入口与页面不再出现。
-        card('deskPanel', 'deskPanel.title', undefined, deskPanelPaths, () => {
-          const ops = []
-          const invalid = []
-          if (Object.prototype.hasOwnProperty.call(edits, 'deskPanel')) {
-            ops.push({ op: 'set', path: ['deskPanel'], value: edits.deskPanel === true })
-          }
-          return { ops, invalid }
-        }, [
-          h('div', { key: 'deskPanelFlags', style: { display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px' } },
-            booleanRow({ t, field: 'deskPanel', label: t('deskPanel.enabled'), hint: t('deskPanel.enabledNote'), value, edits, edit, writable }),
-          ),
-        ]),
-
         groupLabel('settings.group.safety', 'settings.group.safetyNote'),
         // 5. L3 预授权范围 — 行动种类名多行列表（加号添加、行内删除）。
         //    空数组合法（= L3 全关）；登记只是允许过闸，执行仍要求可逆并留痕。
@@ -1417,8 +1403,8 @@ window.__ModuleLoader__.load({
           ),
         ),
 
-        // 高级折叠区（默认合上）：改这里要升版本号的东西——分类关键词表、注入框架六段、
-        // 采集角色、METHOD 路径。设置页只摆机器配置，这些是"改了要 bump 口径"的内容。
+        // 高级折叠区（默认合上）：分类关键词表、注入框架文本与方法论文档路径。
+        // 这些内容会改变识别规则或方法口径，保留原有风险提示与独立保存机制。
         h('section', { 'data-cl-advanced': 'true', style: { border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.32))', borderRadius: 10, padding: '12px 14px', background: 'var(--dsw-alias-bg-layer-1, transparent)' } },
           h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
             h('button', {
@@ -2326,4 +2312,18 @@ window.__ModuleLoader__.load({
       },
     }
   },
-})
+})        // 4. 账桌面板 — 开关。关掉后账桌入口与页面不再出现。
+        card('deskPanel', 'deskPanel.title', undefined, deskPanelPaths, () => {
+          const ops = []
+          const invalid = []
+          if (Object.prototype.hasOwnProperty.call(edits, 'deskPanel')) {
+            ops.push({ op: 'set', path: ['deskPanel'], value: edits.deskPanel === true })
+          }
+          return { ops, invalid }
+        }, [
+          h('div', { key: 'deskPanelFlags', style: { display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px' } },
+            booleanRow({ t, field: 'deskPanel', label: t('deskPanel.enabled'), hint: t('deskPanel.enabledNote'), value, edits, edit, writable }),
+          ),
+        ]),
+
+
