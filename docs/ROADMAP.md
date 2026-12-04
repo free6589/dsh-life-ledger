@@ -283,7 +283,11 @@ P1 事实模型 ──┬─→ P2 认知引擎 ──┬─→ P3 规划引擎 
    读写同飞不抛——`sync`/`writeFactRows` 的 `queue` 链不是注释，是真排队）。
    跨进程要文件锁或单写者，JsonStorageBackend 那一层没有——记在这里，
    不是"以后再说"，是缺一个跨进程互斥机制（而同进程已经证明不需要它）。
-8. **Graphiti 边界**：`lib/remote.js` 是唯一出站路径，`enabled: false` 时是空对象；本地 `facts` 是唯一真源。这一轮没有改动它，也没有验证它。
+8. **Graphiti 边界**：`lib/remote.js` 是唯一出站路径（Graphiti episodes 协议），`enabled: false` 时是空对象；本地 `facts` 是唯一真源。**已验证**
+   （PR #25：no-op 不碰 fs/网络、第 11 键不出门、fail-closed 密封 + 错钥抛、
+   远端挂了 send/search 不抛不卡、uuid/expandHome——桥那一侧的 fake 隔离早有
+   memory.test 覆盖）。还缺：真 Graphiti 服务的端到端（没服务可连，不编造）。"
+
 
 ### 刻意不做的（重述，免得被当 bug 修）
 
