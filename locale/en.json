@@ -58,5 +58,13 @@
   "desk.brain.metricGoals": "Active goals",
   "desk.brain.metricTasks": "Open tasks",
   "desk.brain.metricOverdue": "Overdue tasks",
-  "desk.brain.metricActions": "Action records"
+  "desk.brain.metricActions": "Action records",
+  "settings.group.runtime": "Runtime",
+  "settings.group.runtimeNote": "Review runtime status and control the ledger entry visibility.",
+  "settings.group.storage": "Memory and storage",
+  "settings.group.storageNote": "Manage cross-session memory, automatic directories, and remote storage.",
+  "settings.group.safety": "Actions and safety",
+  "settings.group.safetyNote": "Pre-authorization defines an allowed scope; it does not trigger execution.",
+  "settings.group.data": "Data management",
+  "settings.group.dataNote": "Export, import, search, and audit data through session commands."
 }
