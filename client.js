@@ -166,7 +166,7 @@ window.__ModuleLoader__.load({
         'method.detailDocNote': '相对本插件包目录；提示词里只给解析后的绝对路径。',
 
         'advanced.title': '高级（改了要升版本号）',
-        'advanced.warning': '这里改的是口径本体：分类关键词、注入框架六段、采集角色、METHOD 路径。任何改动都要 bump frameworkVersion，旧记录不按新口径重解（流程见 docs/METHOD.md 第十四节）。',
+        'advanced.warning': '这里改的是口径本体：分类关键词、注入框架六段、方法论文档路径。任何改动都要 bump frameworkVersion，旧记录不按新口径重解（流程见 docs/METHOD.md 第十四节）。',
 
         'save': '保存',
         'revert': '还原',
@@ -312,7 +312,7 @@ window.__ModuleLoader__.load({
         'method.detailDocNote': 'Relative to this plugin package; the prompt only ever carries the resolved absolute path.',
 
         'advanced.title': 'Advanced (changes require a version bump)',
-        'advanced.warning': 'This is the rule body itself: classification keywords, the six injected framework parts, captured roles and the METHOD path. Any change means bumping frameworkVersion — old records are never re-judged under the new wording (the flow is in docs/METHOD.md section 14).',
+        'advanced.warning': 'This is the rule body itself: classification keywords, the six injected framework parts, and the methodology document path. Any change means bumping frameworkVersion — old records are never re-judged under the new wording (the flow is in docs/METHOD.md section 14).',
 
         'save': 'Save',
         'revert': 'Revert',
@@ -890,8 +890,7 @@ window.__ModuleLoader__.load({
       const [edits, setEdits] = React.useState({})
       const [busy, setBusy] = React.useState({})
       const [outcome, setOutcome] = React.useState({})
-      // 高级折叠区默认合上：设置页只摆机器配置，关键词表、框架六段、角色、METHOD 路径
-      // 这些"改这里要升版本号"的东西收进折叠区，用户要用再展开。
+      // 高级折叠区默认合上：关键词表、框架六段与方法论文档路径会改变规则口径，展开后仍需按原机制独立保存。
       const [advancedOpen, setAdvancedOpen] = React.useState(false)
       const alive = React.useRef(true)
       React.useEffect(() => {
@@ -1062,7 +1061,7 @@ window.__ModuleLoader__.load({
       const rolePaths = [['roles']]
       const memoryPaths = [['memory'], ['autoOn'], ['autoOnDirs']]
       const grantsPaths = [['actionGrants']]
-      // 注入文件单开一张卡（高级区），撤销与脏标记跟着自己那份路径走。
+      // 注入文件单独成卡，位于记忆与存储分组；撤销与脏标记跟着自己的路径走。
       const injectFilesPaths = [['injectFiles']]
       // 远端备份只展示 enabled / url / sealMode。timeoutMs、queueLimit、keyPath 是
       // 内部参数与安全考虑，配置键保留、页面不渲染。
