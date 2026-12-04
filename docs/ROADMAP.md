@@ -334,9 +334,27 @@ P1 事实模型 ──┬─→ P2 认知引擎 ──┬─→ P3 规划引擎 
      （memory.test.mjs 三处 pin：second sync 零 get、fresh bridge 只扫一遍、
      per-turn 预算；本轮曾试过每行加读，被这三处当场拦下，已 revert）。
      答案是显式核验 `verifyWatermark()`（单桥版 memory.test 早有，双桥版本轮补上）。
-   - 还缺的：文件级撕裂（两个进程同时写同一个 JSON 文件）是 JsonStorageBackend
-     那一层的事，插件够不着——生产环境单 DSH 实例不撞这一条；真要双实例，
-     缺一个跨进程互斥机制（不是"以后再说"，是 backend 接口里没有锁）。
+   - 文件级（PR #36 实机查证，只读，没碰活实例）：先说结论——**文件撕裂不存在，
+     互斥机制也不缺，因为宿主选的是另一条路**。证据三条，
+     全是本机真机代码与进程表，不是推测：
+     1. `dsh-storage-json` 写记录走 `writeAtomic`：同目录 tmp + fsync + `rename()`
+        覆盖目标 + 父目录 fsync——POSIX/Windows 下 rename 替换是原子的，读者只会
+        看见旧的完整版或新的完整版，撕裂的半截 JSON 写不出来。模块注释原话：
+        "a unit file has exactly one writer per process and last-write-wins
+        is correct"（`@deepseek-ai/dsh-storage-json`）。
+     2. 锁模块是存在的（`@deepseek-ai/dsh-atomic-write` 的 `withFileLock`：
+        `wx` 建 `<file>.lock` 兄弟、死掉持有者的锁可接管、读者因 rename 原子而
+        免锁）——但 storage-json 没用它。这是设计立场，不是遗漏：单文件单进程
+        写者 + LWW，本来就不需要锁。
+     3. 多实例同 profile 是真的（`ps` 实测）：`--profile web` 同时跑着两个
+        （3098 与 3099 端口各一），另有默认 profile 的 3080（本 GUI）与
+        `--profile acp`。life-ledger 本体没装在这台机器上（storages 里没有它的
+        域），所以这只是"同机多写者存在"的证据，不是 life-ledger 的事故现场。
+   - 残差（接受，不再开活）：同键并发写按 LWW 只留一份，输的那一份静默丢失——
+     插件补读回校验的代价是每写一行多一次 get，而 per-turn 预算钉的是
+     `1 put / 0 gets`（perf.test.mjs 原话），写路径加读当场撞线（PR #31 跳过
+     路径已撞过一次）。所以 LWW 静默是"付过代价的接受"：平时靠水位 + 重读收敛，
+     怀疑丢了就 `verifyWatermark()` 显式核一次。本条收口，不再 reopen。
 8. **Graphiti 边界**：`lib/remote.js` 是唯一出站路径（Graphiti episodes 协议），`enabled: false` 时是空对象；本地 `facts` 是唯一真源。**已验证**
    （PR #25：no-op 不碰 fs/网络、第 11 键不出门、fail-closed 密封 + 错钥抛、
    远端挂了 send/search 不抛不卡、uuid/expandHome——桥那一侧的 fake 隔离早有
