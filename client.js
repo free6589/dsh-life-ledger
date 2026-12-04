@@ -1665,7 +1665,7 @@ window.__ModuleLoader__.load({
     }
 
     const DESK_STYLE = {
-      page: { display: 'flex', flexDirection: 'column', gap: 16, width: '100%', maxWidth: 1180, margin: '0 auto', padding: '20px clamp(12px, 2.8vw, 26px) 28px', minWidth: 0, boxSizing: 'border-box', color: 'var(--dsw-alias-label-primary, CanvasText)', fontSize: 13, lineHeight: '1.55' },
+      page: { display: 'flex', flexDirection: 'column', gap: 16, width: '100%', height: '100%', minHeight: 0, overflowY: 'auto', maxWidth: 1180, margin: '0 auto', padding: '20px clamp(12px, 2.8vw, 26px) 28px', minWidth: 0, boxSizing: 'border-box', color: 'var(--dsw-alias-label-primary, CanvasText)', fontSize: 13, lineHeight: '1.55' },
       subPage: { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, width: '100%', padding: 0, boxSizing: 'border-box' },
       brandHeader: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', minWidth: 0 },
       brand: { display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 },
@@ -1996,7 +1996,8 @@ window.__ModuleLoader__.load({
                   : goal.status === 'paused' ? t('desk.brain.paused')
                     : goal.status === 'needs-review' ? t('desk.brain.review')
                       : goal.status === 'failed' ? t('desk.brain.failed') : t('desk.brain.dropped')
-              return brainRow('goal-' + index, '　'.repeat(depth) + String(goal.title ?? ''), mark)
+              const due = goal.dueAt ? ' · ' + t('desk.brain.goalDue') + ' ' + String(goal.dueAt).slice(0, 10) : ''
+              return brainRow('goal-' + index, '　'.repeat(depth) + String(goal.title ?? ''), mark + due)
             }))),
           block('tasks', 'desk.brain.tasks', taskRows.length === 0
             ? emptyBrainOf('tasks')
@@ -2007,7 +2008,12 @@ window.__ModuleLoader__.load({
                   : task.status === 'blocked' ? t('desk.brain.taskBlocked')
                     : task.status === 'completed' ? t('desk.brain.taskDone') : t('desk.brain.taskPending')
                 const when = task.deadline ? ' · ' + String(task.deadline).slice(0, 10) : ''
-                return brainRow('task-' + index, String(task.taskContent ?? '') + when, mark)
+                const depends = Array.isArray(task.dependsOn) && task.dependsOn.length > 0
+                  ? t('desk.brain.taskDepends') + ' ' + String(task.dependsOn.length) : ''
+                const blockers = Array.isArray(task.blockedBy) && task.blockedBy.length > 0
+                  ? t('desk.brain.taskBlockedBy') + ' ' + String(task.blockedBy.length) : ''
+                const taskMeta = [mark, depends, blockers].filter(Boolean).join(' · ')
+                return brainRow('task-' + index, String(task.taskContent ?? '') + when, taskMeta)
               })))),
           driftRows.length === 0 ? null : block('drift', 'desk.brain.drift',
             h('div', { style: DESK_STYLE.rows }, driftRows.map((row, index) =>
