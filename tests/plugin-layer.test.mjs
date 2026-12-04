@@ -188,7 +188,7 @@ test('the desk exposes accessible brain views and preserves independent read cha
   }
   assert.match(source, /role: 'tablist'/u)
   assert.match(source, /role: 'tab'/u)
-  assert.match(source, /aria-selected:/u)
+  assert.match(source, /['\"]aria-selected['\"]:/u)
   assert.match(source, /data-cl-metric/u)
   assert.match(source, /readLatest\.current\(sessionId\)/u, '文字账桌仍从 desk 通道独立读取')
   assert.match(source, /readBrainLatest\.current\(sessionId\)/u, '结构化大脑仍从 desk-json 通道独立读取')
