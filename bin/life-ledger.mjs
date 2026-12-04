@@ -19,7 +19,7 @@ import{  resolveConfig } from '../lib/config.js'
 import{  PERSONAS, PERSONA_IDS, termsOf } from '../lib/persona.js'
 import{  deriveCognitions, renderCognitionBlock } from '../lib/cognition.js'
 import{  discoverCandidates, renderActionBlock } from '../lib/action.js'
-import{  findConflicts, importFacts } from '../lib/facts.js'
+import{  findConflicts, importFacts, reconcileRows } from '../lib/facts.js'
 
 function usage() {
   return [
@@ -33,6 +33,7 @@ function usage() {
     '  life-ledger cognize                            derive cognitions from JSON facts on stdin',
     '  life-ledger actions                            propose actions from JSON facts on stdin',
     '  life-ledger validate-import                    check a JSON fact array on stdin (what import would keep/skip)',
+    '  life-ledger reconcile                          diff two fact arrays on stdin ({mine, theirs} — same id, different content)',
     '',
     'Persona ids: ' + PERSONA_IDS.join(', '),
   ].join('\n')
@@ -116,6 +117,36 @@ function main(argv) {
     for (const move of remapped.slice(0, 20)) {
       lines.push(`- 换槽 ${move.id}：seq ${move.fromSeq} → ${move.toSeq}`)
     }
+    return lines.join('\n')
+  }
+  if (command === 'reconcile') {
+    const raw = readStdin().trim()
+    if (raw === '') throw new Error('reconcile expects {mine: [...], theirs: [...]} on stdin')
+    let sides
+    try {
+      sides = JSON.parse(raw)
+    } catch {
+      throw new Error('reconcile: stdin 不是合法 JSON')
+    }
+    if (sides === null || typeof sides !== 'object' || Array.isArray(sides)) {
+      throw new Error('reconcile expects {mine: [...], theirs: [...]} on stdin')
+    }
+    const { identical, conflicts, onlyMine, onlyTheirs, skipped } = reconcileRows(sides.mine, sides.theirs)
+    const lines = [`共 ${identical.length + conflicts.length} 对同 id：一致 ${identical.length} 对，分歧 ${conflicts.length} 对（只我有 ${onlyMine.length} 条，只对方有 ${onlyTheirs.length} 条${skipped > 0 ? `，跳过非对象 ${skipped} 行` : ''}）。`]
+    // 值太长截断看：对账看的是"哪里不一样"，全文用 export 看。
+    const show = value => {
+      const text = typeof value === 'string' ? value : JSON.stringify(value) ?? String(value)
+      return text.length > 120 ? text.slice(0, 120) + '……' : text
+    }
+    for (const conflict of conflicts.slice(0, 20)) {
+      lines.push(`分歧 ${conflict.id}：`)
+      for (const diff of conflict.diffs.slice(0, 10)) {
+        lines.push(`  ~ ${diff.path}: ${show(diff.mine)} → ${show(diff.theirs)}`)
+      }
+      if (conflict.diffs.length > 10) lines.push(`  ……还有 ${conflict.diffs.length - 10} 处分歧`)
+    }
+    if (conflicts.length > 20) lines.push(`……还有 ${conflicts.length - 20} 对分歧没摆。`)
+    lines.push('机器只摆事实，不替你选：看完手动留一边，重导。')
     return lines.join('\n')
   }
   if (command === 'profile') {
