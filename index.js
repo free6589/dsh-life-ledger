@@ -52,7 +52,7 @@ import { activeCognitions, cognitionIdOf, deriveCognitions, renderCognitionBlock
 import { applyDispositions, dispositionOf } from './lib/cognition-ledger.js'
 import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
-import { exportFacts, findConflicts } from './lib/facts.js'
+import { exportFacts, findConflicts, importFacts } from './lib/facts.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
 
@@ -2527,8 +2527,8 @@ export async function apply(ctx, rawConfig) {
     commandRuntime = commandCtx.commands
     commandCtx.commands.register({
       name: COMMAND_NAME,
-      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`act <key>` 记下一条建议',
-      input: { hint: 'on|off|status|desk|desk-json|export|act <key>' },
+      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`import <JSON数组>` 导回事实（一次最多 100 条）；`act <key>` 记下一条建议',
+      input: { hint: 'on|off|status|desk|desk-json|export|import|act <key>' },
       handler: ({ agent, rawInput }) => {
         const word = rawInput.trim().toLowerCase()
         // 账桌：只读面板念的三段正文。面板拿不到本子，只把这里的抬头切段显示；
@@ -2549,6 +2549,61 @@ export async function apply(ctx, rawConfig) {
         //
         // 走命令通道的理由同 desk-json：插件只有这一条通道。前缀 `__JSON__` 让
         // 客户端/用户知道这是机器读的。
+        // 导入：`/life-ledger import <JSON数组>`
+        //
+        // export 的反方向——把以前导出的事实拿回来。JSON 直接贴在命令后面。
+        // 处理器是同步的（见上），写库是异步的，所以这里分两步走：
+        // 同步做解析 + 校验 + 去重（纯的 `importFacts`），能要的排队写库，
+        // 返回里如实写"已排队"而不是"已写入"——写完没写完，这一眼还不知道。
+        // 下一眼用 export / desk 就能看见它们在不在。
+        //
+        // 一次最多 100 条：命令通道是纯文本，几千条的 JSON 会撑爆一条消息。
+        // 超了就报数，让用户分批导——静默截断等于让人以为"都恢复了"。
+        if (word === 'import') {
+          const jsonText = rawInput.trim().slice('import'.length).trim()
+          if (jsonText === '') {
+            return {
+              kind: 'error',
+              text: '用法：/life-ledger import <JSON数组>（先用 `life-ledger validate-import` 在本地验一遍，再贴进来；一次最多 100 条）',
+            }
+          }
+          let incoming
+          try {
+            incoming = JSON.parse(jsonText)
+          } catch {
+            return { kind: 'error', text: 'JSON 解析失败：贴进来的不是合法 JSON 数组（export 导出的 `facts` 那一段直接贴就行）' }
+          }
+          if (!Array.isArray(incoming)) {
+            return { kind: 'error', text: '导入要的是 JSON 数组；export 导出的 `facts` 字段就是，直接贴那一段' }
+          }
+          const IMPORT_LIMIT = 100
+          const batch = incoming.slice(0, IMPORT_LIMIT)
+          const { kept, skipped } = importFacts(
+            (() => { try { return memory.factsSnapshot() } catch { return [] } })(),
+            batch,
+          )
+          const lines = [`收到 ${incoming.length} 条，本次处理 ${batch.length} 条：能要 ${kept.length} 条，跳过 ${skipped.length} 条。`]
+          if (incoming.length > batch.length) {
+            lines.push(`还有 ${incoming.length - batch.length} 条没处理——分批贴，每次最多 ${IMPORT_LIMIT} 条。`)
+          }
+          for (const skip of skipped.slice(0, 10)) {
+            lines.push(`- 跳过 ${skip.id}：${skip.reason}`)
+          }
+          if (skipped.length > 10) lines.push(`……还有 ${skipped.length - 10} 条跳过，原因同上类推。`)
+          if (kept.length > 0) {
+            // 写库是异步的，这里只排队：结果进日志，下一眼用 export / desk 验证。
+            void memory.writeFactRows(kept).then(
+              outcome => {
+                if (outcome.ok !== true) ctx.logger?.warn('life-ledger: import 写入失败：%s', outcome.problem ?? '未知原因')
+              },
+              error => {
+                ctx.logger?.warn('life-ledger: import 写入异常：%s', error instanceof Error ? error.message : String(error))
+              },
+            )
+            lines.push(`已排队写入 ${kept.length} 条（异步落盘，用 export / desk 验证下一眼）。`)
+          }
+          return { kind: 'success', text: lines.join('\n') }
+        }
         if (word === 'export') {
           const parts = rawInput.trim().split(/\s+/u).slice(1)
           const filter = {}

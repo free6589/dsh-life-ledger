@@ -19,7 +19,7 @@ import{  resolveConfig } from '../lib/config.js'
 import{  PERSONAS, PERSONA_IDS, termsOf } from '../lib/persona.js'
 import{  deriveCognitions, renderCognitionBlock } from '../lib/cognition.js'
 import{  discoverCandidates, renderActionBlock } from '../lib/action.js'
-import{  findConflicts } from '../lib/facts.js'
+import{  findConflicts, importFacts } from '../lib/facts.js'
 
 function usage() {
   return [
@@ -32,6 +32,7 @@ function usage() {
     '  life-ledger personas                           list persona presets',
     '  life-ledger cognize                            derive cognitions from JSON facts on stdin',
     '  life-ledger actions                            propose actions from JSON facts on stdin',
+    '  life-ledger validate-import                    check a JSON fact array on stdin (what import would keep/skip)',
     '',
     'Persona ids: ' + PERSONA_IDS.join(', '),
   ].join('\n')
@@ -93,6 +94,26 @@ function main(argv) {
     const items = deriveCognitions(facts, { now: new Date(), conflicts: findConflicts(facts) })
     const candidates = discoverCandidates({ cognitions: items, tasks: [], now: new Date() })
     return candidates.length === 0 ? '(没有值得提出的行动)' : renderActionBlock(candidates)
+  }
+  if (command === 'validate-import') {
+    const raw = readStdin().trim()
+    if (raw === '') throw new Error('validate-import expects a JSON array of facts on stdin')
+    let incoming
+    try {
+      incoming = JSON.parse(raw)
+    } catch {
+      throw new Error('validate-import: stdin 不是合法 JSON')
+    }
+    if (!Array.isArray(incoming)) throw new Error('validate-import expects a JSON array of facts on stdin')
+    // CLI 无存储，对着空库验：能验 schema 与批内重复，验不了"库里有没有"。
+    // 库里有没有那一关，贴进 /life-ledger import 时宿主会再验一遍。
+    const { kept, skipped } = importFacts([], incoming)
+    const lines = [`共 ${incoming.length} 条：能要 ${kept.length} 条，跳过 ${skipped.length} 条（对空库，宿主还会再拦已在库的）。`]
+    for (const skip of skipped.slice(0, 20)) {
+      lines.push(`- 跳过 ${skip.id}：${skip.reason}`)
+    }
+    if (skipped.length > 20) lines.push(`……还有 ${skipped.length - 20} 条跳过。`)
+    return lines.join('\n')
   }
   if (command === 'profile') {
     const raw = readStdin().trim()
