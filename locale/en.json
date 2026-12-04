@@ -66,5 +66,8 @@
   "settings.group.safety": "Actions and safety",
   "settings.group.safetyNote": "Pre-authorization defines an allowed scope; it does not trigger execution.",
   "settings.group.data": "Data management",
-  "settings.group.dataNote": "Export, import, search, and audit data through session commands."
+  "settings.group.dataNote": "Export, import, search, and audit data through session commands.",
+  "desk.brain.goalDue": "Due",
+  "desk.brain.taskDepends": "Depends on",
+  "desk.brain.taskBlockedBy": "Blocked by"
 }
