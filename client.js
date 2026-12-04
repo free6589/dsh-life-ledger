@@ -1164,6 +1164,17 @@ window.__ModuleLoader__.load({
           ),
         ),
 
+            card('roles', 'roles.title', 'roles.note', rolePaths, () => {
+              if (!Object.prototype.hasOwnProperty.call(edits, 'roles')) return { ops: [], invalid: [] }
+              const next = Array.isArray(edits.roles) ? edits.roles : []
+              if (next.length === 0) return { ops: [], invalid: ['roles'] }
+              return { ops: [{ op: 'set', path: ['roles'], value: next }], invalid: [] }
+            }, [
+              roleCheckbox({ t, path: 'roles', role: 'user', label: t('roles.user'), value, edits, edit, writable }),
+              roleCheckbox({ t, path: 'roles', role: 'assistant', label: t('roles.assistant'), value, edits, edit, writable }),
+            ]),
+
+
         groupLabel('settings.group.storage', 'settings.group.storageNote'),
         // 2. 跨会话库 — 开关 + 自动开启目录多行列表（加号添加、行内删除）。
         //    目录以数组存，空数组合法（autoOn 仍开，只是没有目录会触发自动开）。
@@ -1222,6 +1233,46 @@ window.__ModuleLoader__.load({
             }, '+'),
           ),
         ]),
+
+            card('injectFiles', 'memory.injectFiles', 'memory.injectFilesNote', injectFilesPaths, () => {
+              if (!Object.prototype.hasOwnProperty.call(edits, 'injectFiles')) return { ops: [], invalid: [] }
+              const raw = Array.isArray(edits.injectFiles) ? edits.injectFiles : []
+              const files = raw.map(file => String(file ?? '').trim()).filter(file => file !== '')
+              const bad = files.filter(file => !file.startsWith('/'))
+              if (bad.length > 0) return { ops: [], invalid: ['injectFiles'] }
+              const served = textAt(value, ['injectFiles'])
+              const servedList = Array.isArray(served) ? served : []
+              if (JSON.stringify(files) === JSON.stringify(servedList)) return { ops: [], invalid: [] }
+              return { ops: [{ op: 'set', path: ['injectFiles'], value: files }], invalid: [] }
+            }, [
+              h('div', { key: 'files', 'data-cl-file-list': 'true', style: { flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 6 } },
+                filesList().map((file, index) => h('div', { key: `${index}`, style: { display: 'flex', gap: 6, alignItems: 'center' } },
+                  h('input', {
+                    type: 'text',
+                    'data-cl-field': `injectFiles.${index}`,
+                    value: file,
+                    disabled: !writable,
+                    placeholder: t('form.empty'),
+                    onChange: event => updateFile(index, event && event.target ? event.target.value : ''),
+                    style: inputStyle(!writable),
+                  }),
+                  h('button', {
+                    type: 'button',
+                    'data-cl-file-remove': String(index),
+                    disabled: !writable,
+                    onClick: () => removeFile(index),
+                    style: BUTTON,
+                  }, '×'),
+                )),
+                h('button', {
+                  type: 'button',
+                  'data-cl-file-add': 'true',
+                  disabled: !writable,
+                  onClick: addFile,
+                  style: { ...BUTTON, alignSelf: 'flex-start' },
+                }, '+'),
+              ),
+            ]),
 
         // 3. 远端备份 — 只展示 enabled / url / sealMode。timeoutMs、queueLimit、keyPath
         //    是内部参数与安全考虑（密钥路径不摆上设置页），配置键保留、页面不渲染。
@@ -1433,54 +1484,6 @@ window.__ModuleLoader__.load({
               onChange: event => edit(['framework', key], event && event.target ? event.target.value : ''),
               style: { ...inputStyle(!writable), resize: 'vertical', fontFamily: 'inherit' },
             })))),
-            card('roles', 'roles.title', 'roles.note', rolePaths, () => {
-              if (!Object.prototype.hasOwnProperty.call(edits, 'roles')) return { ops: [], invalid: [] }
-              const next = Array.isArray(edits.roles) ? edits.roles : []
-              if (next.length === 0) return { ops: [], invalid: ['roles'] }
-              return { ops: [{ op: 'set', path: ['roles'], value: next }], invalid: [] }
-            }, [
-              roleCheckbox({ t, path: 'roles', role: 'user', label: t('roles.user'), value, edits, edit, writable }),
-              roleCheckbox({ t, path: 'roles', role: 'assistant', label: t('roles.assistant'), value, edits, edit, writable }),
-            ]),
-            card('injectFiles', 'memory.injectFiles', 'memory.injectFilesNote', injectFilesPaths, () => {
-              if (!Object.prototype.hasOwnProperty.call(edits, 'injectFiles')) return { ops: [], invalid: [] }
-              const raw = Array.isArray(edits.injectFiles) ? edits.injectFiles : []
-              const files = raw.map(file => String(file ?? '').trim()).filter(file => file !== '')
-              const bad = files.filter(file => !file.startsWith('/'))
-              if (bad.length > 0) return { ops: [], invalid: ['injectFiles'] }
-              const served = textAt(value, ['injectFiles'])
-              const servedList = Array.isArray(served) ? served : []
-              if (JSON.stringify(files) === JSON.stringify(servedList)) return { ops: [], invalid: [] }
-              return { ops: [{ op: 'set', path: ['injectFiles'], value: files }], invalid: [] }
-            }, [
-              h('div', { key: 'files', 'data-cl-file-list': 'true', style: { flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 6 } },
-                filesList().map((file, index) => h('div', { key: `${index}`, style: { display: 'flex', gap: 6, alignItems: 'center' } },
-                  h('input', {
-                    type: 'text',
-                    'data-cl-field': `injectFiles.${index}`,
-                    value: file,
-                    disabled: !writable,
-                    placeholder: t('form.empty'),
-                    onChange: event => updateFile(index, event && event.target ? event.target.value : ''),
-                    style: inputStyle(!writable),
-                  }),
-                  h('button', {
-                    type: 'button',
-                    'data-cl-file-remove': String(index),
-                    disabled: !writable,
-                    onClick: () => removeFile(index),
-                    style: BUTTON,
-                  }, '×'),
-                )),
-                h('button', {
-                  type: 'button',
-                  'data-cl-file-add': 'true',
-                  disabled: !writable,
-                  onClick: addFile,
-                  style: { ...BUTTON, alignSelf: 'flex-start' },
-                }, '+'),
-              ),
-            ]),
             card('method', 'method.title', 'method.note', docPaths, () => {
               const ops = []
               const invalid = []
