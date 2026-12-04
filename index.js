@@ -53,6 +53,7 @@ import { applyDispositions, dispositionOf } from './lib/cognition-ledger.js'
 import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
 import { exportFacts, findConflicts, importFacts } from './lib/facts.js'
+import { renderAuditBlock, summarizeAudit } from './lib/audit.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
 
@@ -2539,8 +2540,8 @@ export async function apply(ctx, rawConfig) {
     commandRuntime = commandCtx.commands
     commandCtx.commands.register({
       name: COMMAND_NAME,
-      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`import <JSON数组>` 导回事实（一次最多 100 条）；`act <key>` 记下一条建议',
-      input: { hint: 'on|off|status|desk|desk-json|export|import|act <key>' },
+      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`import <JSON数组>` 导回事实（一次最多 100 条）；`audit [n]` 看审计（只读）；`act <key>` 记下一条建议',
+      input: { hint: 'on|off|status|desk|desk-json|export|import|audit|act <key>' },
       handler: ({ agent, rawInput }) => {
         const word = rawInput.trim().toLowerCase()
         // 账桌：只读面板念的三段正文。面板拿不到本子，只把这里的抬头切段显示；
@@ -2619,6 +2620,29 @@ export async function apply(ctx, rawConfig) {
             lines.push(`已排队写入 ${kept.length} 条（异步落盘，用 export / desk 验证下一眼）。`)
           }
           return { kind: 'success', text: lines.join('\n') }
+        }
+        // 审计：`/life-ledger audit [n]`
+        //
+        // 谁动了什么只读一页：本进程的行动账（重启即空）+ 落盘的事实修订。
+        // 纯现算，不记新账——审计是看，看一眼不能留下痕迹。
+        // n 是最近条数（默认 20，上限 100），非法输入回默认，不报错。
+        if (word === 'audit') {
+          const parts = rawInput.trim().split(/\s+/u).slice(1)
+          const arg = parts[0] !== undefined && parts[0] !== '' ? parts[0] : undefined
+          try {
+            const view = summarizeAudit({
+              actions: (() => { try { return actionLog.list() } catch { return [] } })(),
+              facts: (() => { try { return memory.factsSnapshot() } catch { return [] } })(),
+              now: new Date(),
+              limit: arg,
+            })
+            return { kind: 'success', text: renderAuditBlock(view) }
+          } catch (cause) {
+            return {
+              kind: 'error',
+              text: `审计失败：${cause instanceof Error ? cause.message : String(cause)}`,
+            }
+          }
         }
         if (word === 'export') {
           const parts = rawInput.trim().split(/\s+/u).slice(1)
