@@ -66,5 +66,8 @@
   "settings.group.safety": "行动与安全",
   "settings.group.safetyNote": "预授权只定义可通过的范围，不代表自动执行。",
   "settings.group.data": "数据管理",
-  "settings.group.dataNote": "通过会话命令导出、导入、查询和审计数据。"
+  "settings.group.dataNote": "通过会话命令导出、导入、查询和审计数据。",
+  "desk.brain.goalDue": "期限",
+  "desk.brain.taskDepends": "前置依赖",
+  "desk.brain.taskBlockedBy": "被阻塞项"
 }
