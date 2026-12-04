@@ -302,6 +302,10 @@ P1 事实模型 ──┬─→ P2 认知引擎 ──┬─→ P3 规划引擎 
 4. ~~**跨库同 id 分叉**：`already-exists` 只跳过，分叉的两边没处摆。~~已补（PR #24：`reconcileRows` 纯函数 + CLI `reconcile`，字段级 diff，机器只摆事实、人定夺）。
 5. **向量检索**：关键词检索已补（PR #21 子串 + AND + 计分），向量索引还没有（子串够用之前不加）。
 6. **真机 fork profile 装包验证**：任务书第九节那条完整链路（安装→初始化→运行→配置→卸载→重载）只做了离线生命周期验收（`npm run test:lifecycle`，6 例）+ 真栈存储验收（`npm run check:live`，12 条）。
+   两项本轮（PR #35）重验：lifecycle 6/6 过；check:live 这次没有 skip——
+   按 AGENTS 旧法 `readlink -f $(which dsh)` 找到真机 node_modules 挂上
+   `DSH_NODE_MODULES`，12/12 过的是真实后端（spec/落盘/close-open/坏档
+   backup-and-skip/跨域），不是桩。这是离线能拿到的最强证据。
    探过 fork 路，结论是走不通（2026-12-05 实测，不是推测）：
    - `DSH_HOME` 环境变量被忽略——传了临时目录，初始化照样认 `~/.dsh`，
      任何 fork 都会写进 live 家目录。`--dump-config` 对不存在的 profile 直接报错，
@@ -312,7 +316,13 @@ P1 事实模型 ──┬─→ P2 认知引擎 ──┬─→ P3 规划引擎 
    - 即使用 headless 模板 fork，跑任务腿也需要模型凭证——隔离环境没有，live 的
      不能拷；再起一个实例还可能争文件锁，惊扰正在服务的 GUI。
    所以“真机装包走一轮”缺的不是脚本，是隔离凭证 + 可审批的 profile 写入路径。
-   在那之前，`lifecycle-test`（6 例）+ `check:live`（12 条）就是兼容证据的天花板。
+   在那之前，`lifecycle-test`（6 例）+ `check:live`（12 条，真后端）就是兼容证据的天花板。
+   附带边界（PR #35 论证，不再 reopen）：`apply(ctx)` 整条 handler 路（act 派活/
+   digest/审计传水位）的 stub-host 冒烟没有建——建它等于把宿主契约（session
+   projection + ledger 开关 + storage attach + schedule）在测试里再实现一遍，
+   桩一分叉，测的就是自己的桩，不是插件；而不建的代价只是三行透传（try 包着调
+   早已被钉住的纯函数）没有直测。八条真缺陷全在 lib 层（见第七节教训），handler
+   层零缺陷记录——证据说风险在 lib，不在接线。结论：不建 stub-apply 冒烟。
 7. **跨进程并发**：多进程同时写同一个存储，逻辑层收敛已证（PR #31），
    物理层互斥仍缺。分开说：
    - 同进程串行（PR #22）：10 个 sync 真并发 30 行无丢失无重复、闸门下两批
