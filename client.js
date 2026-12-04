@@ -145,6 +145,7 @@ window.__ModuleLoader__.load({
         'data.exportHint': '导出事实（JSON）：后面可跟会话和分类，一次最多 500 条。',
         'data.importHint': '导回事实：后面贴 JSON 数组，一次最多 100 条，先用 life-ledger validate-import 在本地验一遍。',
         'data.auditHint': '看审计：后面可跟条数，只读，默认 20 条。',
+        'data.searchHint': '按词找事实：多词是"都要出现"，只看有效行，默认 20 条。',
 
         'framework.title': '注入的框架文本',
         'framework.note': '只在会话开着时注入，六段各一段。改措辞请一并 bump 口径版本。',
@@ -262,6 +263,7 @@ window.__ModuleLoader__.load({
         'data.exportHint': 'exports facts as JSON, optionally filtered by session and category, up to 500 rows per call.',
         'data.importHint': 'imports facts from a pasted JSON array, up to 100 rows per call; pre-check locally with life-ledger validate-import.',
         'data.auditHint': 'shows the audit page, read-only, 20 rows by default.',
+        'data.searchHint': 'finds facts by keywords (all terms must appear), visible rows only, 20 rows by default.',
 
         'framework.title': 'Injected framework text',
         'framework.note': 'Injected only while a session is on, one line per part. When you change the wording, bump the rule version too.',
@@ -1286,6 +1288,7 @@ window.__ModuleLoader__.load({
             h('p', { key: 'export', style: { margin: 0 } }, h('code', { style: { fontFamily: 'monospace' } }, '/life-ledger export'), ` ${t('data.exportHint')}`),
             h('p', { key: 'import', style: { margin: 0 } }, h('code', { style: { fontFamily: 'monospace' } }, '/life-ledger import'), ` ${t('data.importHint')}`),
             h('p', { key: 'audit', style: { margin: 0 } }, h('code', { style: { fontFamily: 'monospace' } }, '/life-ledger audit'), ` ${t('data.auditHint')}`),
+            h('p', { key: 'search', style: { margin: 0 } }, h('code', { style: { fontFamily: 'monospace' } }, '/life-ledger search'), ` ${t('data.searchHint')}`),
           ),
         ),
 
