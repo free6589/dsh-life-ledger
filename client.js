@@ -100,7 +100,7 @@ window.__ModuleLoader__.load({
         'count': '已记录 {count} 条',
 
         'section.title': '生活台账',
-        'section.intro': '这里改的是机器配置，五张卡：运行状态、跨会话库、远端备份、账桌面板、完整规则书。会话开关与规矩（作息/体重/释放）都不在这里——规矩在对话里改。',
+        'section.intro': '这里改的是机器配置，七张卡：运行状态、跨会话库、远端备份、账桌面板、L3 预授权、数据进出口、完整规则书。会话开关与规矩（作息/体重/释放）都不在这里——规矩在对话里改。',
 
         'status.title': '运行状态（只读）',
         'status.note': '总开关按会话生效，存在会话日志里。要开要关，去该会话头部点开关，或在输入框执行 /life-ledger on|off。这一页只管全局部署值，不碰开关，所以翻页不会重启插件、也不会影响别的会话。',
@@ -137,6 +137,14 @@ window.__ModuleLoader__.load({
         'deskPanel.title': '账桌面板',
         'deskPanel.enabled': '显示账桌面板',
         'deskPanel.enabledNote': '账桌是侧边栏那列给用户看的只读面板（欠账/案底/赏罚）。关掉后侧边栏入口与主区页面都不再出现；这是机器配置，随时可再开。',
+
+        'grants.title': 'L3 预授权范围',
+        'grants.note': '行动种类名，一行一个；空着就是 L3 全关。登记只是允许过闸，执行仍要求可逆并留痕。',
+
+        'data.title': '数据进出口',
+        'data.exportHint': '导出事实（JSON）：后面可跟会话和分类，一次最多 500 条。',
+        'data.importHint': '导回事实：后面贴 JSON 数组，一次最多 100 条，先用 life-ledger validate-import 在本地验一遍。',
+        'data.auditHint': '看审计：后面可跟条数，只读，默认 20 条。',
 
         'framework.title': '注入的框架文本',
         'framework.note': '只在会话开着时注入，六段各一段。改措辞请一并 bump 口径版本。',
@@ -209,7 +217,7 @@ window.__ModuleLoader__.load({
         'count': '{count} recorded',
 
         'section.title': 'Life ledger',
-        'section.intro': 'Machine configuration only, five cards: master status, cross-session store, remote backup, the desk panel and the full rulebook. The per-session switch and the rules (routine/weight/release) are not here — the rules change in the conversation.',
+        'section.intro': 'Machine configuration only, seven cards: master status, cross-session store, remote backup, the desk panel, L3 granted scopes, data takeout and the full rulebook. The per-session switch and the rules (routine/weight/release) are not here — the rules change in the conversation.',
 
         'status.title': 'Master status (read-only)',
         'status.note': 'The switch is per session and lives in the session log. Turn it on or off from that session\'s header, or run /life-ledger on|off in the composer. This page only changes deployment values, so nothing here restarts the plugin or affects another session.',
@@ -246,6 +254,14 @@ window.__ModuleLoader__.load({
         'deskPanel.title': 'Desk panel',
         'deskPanel.enabled': 'Show the desk panel',
         'deskPanel.enabledNote': 'The desk is the read-only sidebar panel for the subject (owed / record / account). Turning it off removes both the sidebar entry and the main page; this is machine configuration and can be turned back on at any time.',
+
+        'grants.title': 'L3 granted scopes',
+        'grants.note': 'One action kind per row; empty means L3 is fully off. Granting only opens the gate — execution still requires reversibility and leaves an audit trail.',
+
+        'data.title': 'Data takeout',
+        'data.exportHint': 'exports facts as JSON, optionally filtered by session and category, up to 500 rows per call.',
+        'data.importHint': 'imports facts from a pasted JSON array, up to 100 rows per call; pre-check locally with life-ledger validate-import.',
+        'data.auditHint': 'shows the audit page, read-only, 20 rows by default.',
 
         'framework.title': 'Injected framework text',
         'framework.note': 'Injected only while a session is on, one line per part. When you change the wording, bump the rule version too.',
@@ -983,6 +999,7 @@ window.__ModuleLoader__.load({
 
       const rolePaths = [['roles']]
       const memoryPaths = [['memory'], ['autoOn'], ['autoOnDirs']]
+      const grantsPaths = [['actionGrants']]
       // 注入文件单开一张卡（高级区），撤销与脏标记跟着自己那份路径走。
       const injectFilesPaths = [['injectFiles']]
       // 远端备份只展示 enabled / url / sealMode。timeoutMs、queueLimit、keyPath 是
@@ -1009,6 +1026,21 @@ window.__ModuleLoader__.load({
       const addDir = () => setDirs([...dirsList(), ''])
       const removeDir = (index) => setDirs(dirsList().filter((_, at) => at !== index))
       const updateDir = (index, text) => setDirs(dirsList().map((dir, at) => (at === index ? text : dir)))
+
+      // L3 预授权范围：草稿数组优先，否则用服务端的值。空数组合法（= L3 全关）。
+      // 与目录列表同一套交互（加号添加、行内删除），只是条目是行动种类名、
+      // 不校验绝对路径——空行在收集时丢掉，不拦保存（见收集函数）。
+      const grantsList = () => {
+        if (Object.prototype.hasOwnProperty.call(edits, 'actionGrants')) {
+          return Array.isArray(edits.actionGrants) ? edits.actionGrants : []
+        }
+        const served = textAt(value, ['actionGrants'])
+        return Array.isArray(served) ? served : []
+      }
+      const setGrants = (next) => edit(['actionGrants'], next)
+      const addGrant = () => setGrants([...grantsList(), ''])
+      const removeGrant = (index) => setGrants(grantsList().filter((_, at) => at !== index))
+      const updateGrant = (index, text) => setGrants(grantsList().map((scope, at) => (at === index ? text : scope)))
 
       // 注入文件的多行列表：与 autoOnDirs 同一套交互（加号添加、行内删除、空数组合法），
       // 只是不折尾部斜杠——文件路径折了就不是同一个文件。
@@ -1198,7 +1230,66 @@ window.__ModuleLoader__.load({
           ),
         ]),
 
-        // 5. 完整规则书 — 一行指针。按需查阅，不进上下文；路径配置在高级区。
+        // 5. L3 预授权范围 — 行动种类名多行列表（加号添加、行内删除）。
+        //    空数组合法（= L3 全关）；登记只是允许过闸，执行仍要求可逆并留痕。
+        card('grants', 'grants.title', 'grants.note', grantsPaths, () => {
+          const ops = []
+          const invalid = []
+          if (Object.prototype.hasOwnProperty.call(edits, 'actionGrants')) {
+            const raw = Array.isArray(edits.actionGrants) ? edits.actionGrants : []
+            // 空行丢掉再比：摆着没填完就按保存，不该因为一个空行拦下整张卡。
+            // 拦保存的只剩" served 值"对不上的情况——而服务端只认非空字符串，
+            // 空行本来也落不进去，两边口径一致。
+            const scopes = raw.map(scope => String(scope ?? '').trim()).filter(scope => scope !== '')
+            const served = textAt(value, ['actionGrants'])
+            const servedList = Array.isArray(served) ? served : []
+            if (JSON.stringify(scopes) !== JSON.stringify(servedList)) {
+              ops.push({ op: 'set', path: ['actionGrants'], value: scopes })
+            }
+          }
+          return { ops, invalid }
+        }, [
+          h('div', { key: 'grants', 'data-cl-grant-list': 'true', style: { flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 6 } },
+            grantsList().map((scope, index) => h('div', { key: `${index}`, style: { display: 'flex', gap: 6, alignItems: 'center' } },
+              h('input', {
+                type: 'text',
+                'data-cl-field': `actionGrants.${index}`,
+                value: scope,
+                disabled: !writable,
+                placeholder: t('form.empty'),
+                onChange: event => updateGrant(index, event && event.target ? event.target.value : ''),
+                style: inputStyle(!writable),
+              }),
+              h('button', {
+                type: 'button',
+                'data-cl-grant-remove': String(index),
+                disabled: !writable,
+                onClick: () => removeGrant(index),
+                style: BUTTON,
+              }, '×'),
+            )),
+            h('button', {
+              type: 'button',
+              'data-cl-grant-add': 'true',
+              disabled: !writable,
+              onClick: addGrant,
+              style: { ...BUTTON, alignSelf: 'flex-start' },
+            }, '+'),
+          ),
+        ]),
+
+        // 6. 数据进出口 — 只读指引。导出/导回/审计都在会话命令里做，
+        //    设置页不摆按钮：导出是大段 JSON，下载链路没经过浏览器验证，
+        //    先把命令和上限写清楚，比摆一个没验过的按钮诚实。
+        h(Card, { id: 'data', title: t('data.title') },
+          h('div', { style: { flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-secondary, GrayText)' } },
+            h('p', { key: 'export', style: { margin: 0 } }, h('code', { style: { fontFamily: 'monospace' } }, '/life-ledger export'), ` ${t('data.exportHint')}`),
+            h('p', { key: 'import', style: { margin: 0 } }, h('code', { style: { fontFamily: 'monospace' } }, '/life-ledger import'), ` ${t('data.importHint')}`),
+            h('p', { key: 'audit', style: { margin: 0 } }, h('code', { style: { fontFamily: 'monospace' } }, '/life-ledger audit'), ` ${t('data.auditHint')}`),
+          ),
+        ),
+
+        // 7. 完整规则书 — 一行指针。按需查阅，不进上下文；路径配置在高级区。
         h(Card, { id: 'doc', title: t('doc.title'), note: t('doc.note') },
           h('div', { style: { flex: '1 1 100%', fontSize: 12, color: 'var(--dsw-alias-label-secondary, GrayText)' } },
             t('doc.method'),
