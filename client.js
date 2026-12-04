@@ -208,6 +208,14 @@ window.__ModuleLoader__.load({
         'desk.score.balance': '余额',
         'desk.score.flow': '最近流水',
         'section.kicker': 'LIFE LEDGER / 个人智能工作区',
+        "settings.group.dataNote": "通过会话命令导出、导入、查询和审计数据。",
+        "settings.group.data": "数据管理",
+        "settings.group.safetyNote": "预授权只定义可通过的范围，不代表自动执行。",
+        "settings.group.safety": "行动与安全",
+        "settings.group.storageNote": "管理跨会话记忆、自动开启目录和远端存储出口。",
+        "settings.group.storage": "记忆与存储",
+        "settings.group.runtimeNote": "查看运行状态，并管理账桌入口显示。",
+        "settings.group.runtime": "运行与入口",
         'desk.brain.tagline': '记录、理解、规划与管理你的生活。',
         'desk.brain.navigation': '大脑视图导航',
         'desk.brain.statusLoading': '正在读取',
@@ -346,6 +354,14 @@ window.__ModuleLoader__.load({
         'desk.score.balance': 'Balance',
         'desk.score.flow': 'Recent entries',
         'section.kicker': 'LIFE LEDGER / PERSONAL INTELLIGENCE',
+        "settings.group.dataNote": "Export, import, search, and audit data through session commands.",
+        "settings.group.data": "Data management",
+        "settings.group.safetyNote": "Pre-authorization defines an allowed scope; it does not trigger execution.",
+        "settings.group.safety": "Actions and safety",
+        "settings.group.storageNote": "Manage cross-session memory, automatic directories, and remote storage.",
+        "settings.group.storage": "Memory and storage",
+        "settings.group.runtimeNote": "Review runtime status and control the ledger entry visibility.",
+        "settings.group.runtime": "Runtime",
         'desk.brain.tagline': 'A calm space to record, understand, plan, and manage your life.',
         'desk.brain.navigation': 'Brain view navigation',
         'desk.brain.statusLoading': 'Reading data',
@@ -1003,6 +1019,13 @@ window.__ModuleLoader__.load({
           : null,
       )
 
+      const groupLabel = (titleKey, noteKey) => h('div', {
+        style: { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 2, padding: '4px 4px 0', minWidth: 0 },
+        'data-cl-settings-group': titleKey,
+      },
+      h('h3', { style: { margin: 0, fontSize: 13, lineHeight: '18px', fontWeight: 650, color: 'var(--dsw-alias-label-primary, CanvasText)' } }, t(titleKey)),
+      h('p', { style: { ...NOTE, margin: 0 } }, t(noteKey)))
+
       const readOnlyRow = (extraStyle) => ({
         ...inputStyle(true),
         color: 'var(--dsw-alias-label-secondary, GrayText)',
@@ -1130,6 +1153,7 @@ window.__ModuleLoader__.load({
             // 镜像就绪时不占卡：正常状态就是五张主卡，没有多余的一块"可写"说明。
             : null,
 
+        groupLabel('settings.group.runtime', 'settings.group.runtimeNote'),
         // 1. 运行状态 — 只读。开关按会话生效，住在会话日志里，全局页不能摆它。
         h(Card, { id: 'status', title: t('status.title'), note: t('status.note') },
           h('div', { 'data-cl-readonly': 'switch', style: { display: 'flex', alignItems: 'center', gap: 8 } },
@@ -1140,6 +1164,7 @@ window.__ModuleLoader__.load({
           ),
         ),
 
+        groupLabel('settings.group.storage', 'settings.group.storageNote'),
         // 2. 跨会话库 — 开关 + 自动开启目录多行列表（加号添加、行内删除）。
         //    目录以数组存，空数组合法（autoOn 仍开，只是没有目录会触发自动开）。
         card('memory', 'memory.title', undefined, memoryPaths, () => {
@@ -1271,6 +1296,7 @@ window.__ModuleLoader__.load({
           ),
         ]),
 
+        groupLabel('settings.group.safety', 'settings.group.safetyNote'),
         // 5. L3 预授权范围 — 行动种类名多行列表（加号添加、行内删除）。
         //    空数组合法（= L3 全关）；登记只是允许过闸，执行仍要求可逆并留痕。
         card('grants', 'grants.title', 'grants.note', grantsPaths, () => {
@@ -1319,6 +1345,7 @@ window.__ModuleLoader__.load({
           ),
         ]),
 
+        groupLabel('settings.group.data', 'settings.group.dataNote'),
         // 6. 数据进出口 — 只读指引。导出/导回/审计都在会话命令里做，
         //    设置页不摆按钮：导出是大段 JSON，下载链路没经过浏览器验证，
         //    先把命令和上限写清楚，比摆一个没验过的按钮诚实。
@@ -1841,7 +1868,7 @@ window.__ModuleLoader__.load({
       )
 
       // ── 大脑视图 ──────────────────────────────────────────────
-      // 七块，各自成段：总览 / 状态 / 认知 / 目标 + 偏差 / 行动 / 记忆 / 审计。
+      // 结构化脑视图分成七个可切换区域；生活台账单独挂在最后一个标签里。
       // 数据来自 `desk-json`，与上面那份文字账桌互不影响——一路坏了另一路照样显示。
       const raw = brain.data
       const brainRow = (key, main, meta) => h('div', { key, style: DESK_STYLE.brainRow, 'data-cl-brain': key }, h('div', { style: DESK_STYLE.brainMain }, main), meta === undefined ? null : h('span', { style: DESK_STYLE.brainMeta }, meta))
@@ -2096,8 +2123,7 @@ window.__ModuleLoader__.load({
           h('p', { style: DESK_STYLE.note }, t('desk.disabled')),
         )
       }
-      // 两块都要：文字账桌是"我欠什么"，大脑视图是"系统怎么理解我"。
-      // 用一个开关切的不是显示与否，而是先看哪一块；两块都在页面上，滚动可达。
+      // 结构化大脑与文字账桌都保留；台账只在独立标签内展示，继续只读。
       return brainSections
     }
 
