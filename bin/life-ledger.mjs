@@ -107,12 +107,15 @@ function main(argv) {
     if (!Array.isArray(incoming)) throw new Error('validate-import expects a JSON array of facts on stdin')
     // CLI 无存储，对着空库验：能验 schema 与批内重复，验不了"库里有没有"。
     // 库里有没有那一关，贴进 /life-ledger import 时宿主会再验一遍。
-    const { kept, skipped } = importFacts([], incoming)
-    const lines = [`共 ${incoming.length} 条：能要 ${kept.length} 条，跳过 ${skipped.length} 条（对空库，宿主还会再拦已在库的）。`]
+    const { kept, skipped, remapped } = importFacts([], incoming)
+    const lines = [`共 ${incoming.length} 条：能要 ${kept.length} 条，跳过 ${skipped.length} 条，换槽 ${remapped.length} 条（对空库，宿主还会再拦已在库的）。`]
     for (const skip of skipped.slice(0, 20)) {
       lines.push(`- 跳过 ${skip.id}：${skip.reason}`)
     }
     if (skipped.length > 20) lines.push(`……还有 ${skipped.length - 20} 条跳过。`)
+    for (const move of remapped.slice(0, 20)) {
+      lines.push(`- 换槽 ${move.id}：seq ${move.fromSeq} → ${move.toSeq}`)
+    }
     return lines.join('\n')
   }
   if (command === 'profile') {

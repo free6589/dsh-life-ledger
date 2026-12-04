@@ -2578,7 +2578,7 @@ export async function apply(ctx, rawConfig) {
           }
           const IMPORT_LIMIT = 100
           const batch = incoming.slice(0, IMPORT_LIMIT)
-          const { kept, skipped } = importFacts(
+          const { kept, skipped, remapped } = importFacts(
             (() => { try { return memory.factsSnapshot() } catch { return [] } })(),
             batch,
           )
@@ -2590,6 +2590,10 @@ export async function apply(ctx, rawConfig) {
             lines.push(`- 跳过 ${skip.id}：${skip.reason}`)
           }
           if (skipped.length > 10) lines.push(`……还有 ${skipped.length - 10} 条跳过，原因同上类推。`)
+          for (const move of remapped.slice(0, 10)) {
+            lines.push(`- 换槽 ${move.id}：seq ${move.fromSeq} → ${move.toSeq}（槽位被占，id 不动）`)
+          }
+          if (remapped.length > 10) lines.push(`……还有 ${remapped.length - 10} 条换槽。`)
           if (kept.length > 0) {
             // 写库是异步的，这里只排队：结果进日志，下一眼用 export / desk 验证。
             void memory.writeFactRows(kept).then(

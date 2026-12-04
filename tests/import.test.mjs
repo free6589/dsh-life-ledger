@@ -103,8 +103,8 @@ test('墓碑与被取代原样保留：恢复是忠实的，不借恢复复活',
 })
 
 test('非数组输入：按空算，不抛', () => {
-  assert.deepEqual(importFacts(null, null), { kept: [], added: 0, skipped: [] })
-  assert.deepEqual(importFacts('garbage', 42), { kept: [], added: 0, skipped: [] })
+  assert.deepEqual(importFacts(null, null), { kept: [], added: 0, skipped: [], remapped: [] })
+  assert.deepEqual(importFacts('garbage', 42), { kept: [], added: 0, skipped: [], remapped: [] })
   const good = v2({ seq: 1 })
   // existing 非数组按空库算——来的那条照收。
   const result = importFacts(undefined, [good])
