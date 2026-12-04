@@ -36,6 +36,22 @@ test('digest 文本：坏输入抛，不产出半句话', () => {
   assert.throws(() => renderDigestText('小结'), /需要总览/)
 })
 
+test('digest 文本：题眼句放开头，空一行再摆计数', () => {
+  const text = renderDigestText(overviewOf(), '在走 1 个目标，库里 12 条。')
+  const lines = text.split('\n')
+  assert.equal(lines[0], '在走 1 个目标，库里 12 条。')
+  assert.equal(lines[1], '')
+  assert.match(lines[2], /周期小结/)
+})
+
+test('digest 文本：题眼缺席就原样输出，老调用不用改', () => {
+  const plain = renderDigestText(overviewOf())
+  assert.equal(renderDigestText(overviewOf(), null), plain)
+  assert.equal(renderDigestText(overviewOf(), ''), plain)
+  assert.equal(renderDigestText(overviewOf(), '   '), plain)
+  assert.equal(renderDigestText(overviewOf(), 42), plain)
+})
+
 test('digest 行动：形状合法，L3 + 可逆 + 按天去重键', () => {
   const action = buildDigestAction({ overview: overviewOf(), at: AT })
   assert.equal(actionIssue(action), null, '行动记录必须自带合法')

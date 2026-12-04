@@ -2679,9 +2679,23 @@ export async function apply(ctx, rawConfig) {
               memoryTotal: total,
               now: new Date(),
             })
+            // 题眼句：同一批输入多算一步（认知 + 最近记忆），坏了只丢这句，
+            // 计数和条目不受影响——digest 为 null 也不该把整段小结端走。
+            let headline = null
+            try {
+              const factsForCognition = rows
+              const cognitions = factsForCognition.length > 0
+                ? activeCognitions(correctCognitions(deriveCognitions(factsForCognition, { now: new Date(), conflicts: findConflicts(factsForCognition) }), new Date()), { now: new Date() })
+                : []
+              const memoryView = memorySample(rows, { limit: 1 })
+              const said = describeState({ overview, cognitions, memory: memoryView })
+              headline = said.zh
+            } catch {
+              headline = null
+            }
             const at = new Date().toISOString()
             const action = buildDigestAction({ overview, at })
-            const text = renderDigestText(overview)
+            const text = renderDigestText(overview, headline)
             // perform 只包纯计算：读的全是上面已经算好的数，不重新读库。
             const done = executor.run({ action, perform: () => ({ text }) })
             void done.then(
