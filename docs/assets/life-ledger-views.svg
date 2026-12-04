@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="880" viewBox="0 0 1600 880" role="img" aria-labelledby="title desc">
+  <title id="title">Life Ledger 七视图功能示意</title>
+  <desc id="desc">根据 client.js 当前界面结构绘制的示意图，展示总览、规划、认知、记忆、行动、审计和生活台账七个视图，不是实际运行截图。</desc>
+  <defs>
+    <style>
+      .bg{fill:#F6F5F0}.panel{fill:#fff;stroke:#DFE3D9;stroke-width:2}.nav{fill:#EAF0E8}.active{fill:#DCE8D8;stroke:#9DB39A;stroke-width:1.5}
+      .green{fill:#E8EFE5}.blue{fill:#EDF1F2}.sand{fill:#F5F0E4}.ink{fill:#26332C}.muted{fill:#647168}
+      .title{font:700 34px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#26332C}
+      .head{font:700 22px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#26332C}
+      .body{font:16px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#5F6C62}
+      .small{font:14px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#738075}
+      .kicker{font:700 13px Inter,sans-serif;letter-spacing:1.2px;fill:#71866E}
+      .tab{font:600 16px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#49574C}
+      .metric{font:700 25px Inter,'Noto Sans SC','PingFang SC',sans-serif;fill:#26332C}
+    </style>
+  </defs>
+  <rect class="bg" width="1600" height="880" rx="28"/>
+  <text class="title" x="68" y="70">Life Ledger / 个人信息工作区</text>
+  <text class="body" x="68" y="106">七个视图，共用 DSH Host 生成的数据；此图为功能示意，不是实际运行截图。</text>
+  <rect class="panel" x="56" y="136" width="1488" height="688" rx="24"/>
+  <rect class="nav" x="56" y="136" width="1488" height="76" rx="24"/>
+  <rect class="active" x="82" y="153" width="162" height="44" rx="12"/>
+  <text class="tab" x="163" y="181" text-anchor="middle">总览</text>
+  <text class="tab" x="350" y="181" text-anchor="middle">规划</text>
+  <text class="tab" x="535" y="181" text-anchor="middle">认知</text>
+  <text class="tab" x="720" y="181" text-anchor="middle">记忆</text>
+  <text class="tab" x="905" y="181" text-anchor="middle">行动</text>
+  <text class="tab" x="1090" y="181" text-anchor="middle">审计</text>
+  <text class="tab" x="1285" y="181" text-anchor="middle">生活台账</text>
+  <text class="small" x="1508" y="181" text-anchor="end">数据就绪 · 可刷新</text>
+
+  <text class="kicker" x="92" y="258">OVERVIEW / TOTAL PICTURE</text>
+  <text class="head" x="92" y="296">先看全局，再看需要处理的事项</text>
+  <g>
+    <rect class="panel" x="92" y="320" width="218" height="100" rx="14"/>
+    <text class="small" x="116" y="352">已记录事实</text><text class="metric" x="116" y="393">事实计数</text>
+    <rect class="panel" x="330" y="320" width="218" height="100" rx="14"/>
+    <text class="small" x="354" y="352">当前认知</text><text class="metric" x="354" y="393">认知计数</text>
+    <rect class="panel" x="568" y="320" width="218" height="100" rx="14"/>
+    <text class="small" x="592" y="352">活跃目标</text><text class="metric" x="592" y="393">目标计数</text>
+    <rect class="panel" x="806" y="320" width="218" height="100" rx="14"/>
+    <text class="small" x="830" y="352">待办任务</text><text class="metric" x="830" y="393">任务计数</text>
+    <rect class="panel" x="1044" y="320" width="218" height="100" rx="14"/>
+    <text class="small" x="1068" y="352">逾期任务</text><text class="metric" x="1068" y="393">期限计数</text>
+    <rect class="panel" x="1282" y="320" width="218" height="100" rx="14"/>
+    <text class="small" x="1306" y="352">行动记录</text><text class="metric" x="1306" y="393">行动计数</text>
+  </g>
+  <g>
+    <rect class="green" x="92" y="450" width="456" height="146" rx="16"/>
+    <text class="kicker" x="118" y="484">PLANNING / 规划</text>
+    <text class="head" x="118" y="522">目标 · 任务 · 期限 · 依赖</text>
+    <text class="body" x="118" y="556">查看阶段状态、阻塞关系与进度偏差</text>
+    <text class="small" x="118" y="580">任务和目标数据由 Host 提供</text>
+
+    <rect class="blue" x="572" y="450" width="456" height="146" rx="16"/>
+    <text class="kicker" x="598" y="484">COGNITION / 认知</text>
+    <text class="head" x="598" y="522">确认 · 推断 · 待验证</text>
+    <text class="body" x="598" y="556">判断保留证据 ID，方便回到事实核对</text>
+    <text class="small" x="598" y="580">认知是判断，不是原始事实</text>
+
+    <rect class="sand" x="1052" y="450" width="448" height="146" rx="16"/>
+    <text class="kicker" x="1078" y="484">MEMORY / 记忆</text>
+    <text class="head" x="1078" y="522">分类事实 · 最近记录</text>
+    <text class="body" x="1078" y="556">按分类查看记录与时间线</text>
+    <text class="small" x="1078" y="580">结构化数据可搜索、导出和修订</text>
+  </g>
+  <g>
+    <rect class="panel" x="92" y="624" width="456" height="144" rx="16"/>
+    <text class="kicker" x="118" y="658">ACTIONS / 行动</text>
+    <text class="head" x="118" y="696">候选建议 ≠ 执行记录</text>
+    <text class="body" x="118" y="730">分开展示建议、执行结果和授权状态</text>
+
+    <rect class="panel" x="572" y="624" width="456" height="144" rx="16"/>
+    <text class="kicker" x="598" y="658">AUDIT / 审计</text>
+    <text class="head" x="598" y="696">执行结果 · 事实修订</text>
+    <text class="body" x="598" y="730">拒绝、失败和完成均有对应记录</text>
+
+    <rect class="panel" x="1052" y="624" width="448" height="144" rx="16"/>
+    <text class="kicker" x="1078" y="658">LIFE LEDGER / 生活台账</text>
+    <text class="head" x="1078" y="696">欠账 · 案底 · 赏罚</text>
+    <text class="body" x="1078" y="730">只读展示，不在面板内核销或改账</text>
+  </g>
+  <text class="small" x="800" y="850" text-anchor="middle">示意数据仅用于表达信息层级；实际内容、计数和状态来自当前 DSH 会话与本地存储。</text>
+</svg>

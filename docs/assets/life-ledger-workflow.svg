@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="760" viewBox="0 0 1600 760" role="img" aria-labelledby="title desc">
+  <title id="title">Life Ledger 产品工作流</title>
+  <desc id="desc">从 DSH 对话和消息采集开始，整理为事实与认知，再进入目标任务、行动候选、授权、执行记录和审计。下方标注本地事实来源与安全边界。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#71816F"/></marker>
+    <style>
+      .bg{fill:#F6F5F0}.panel{fill:#FFFFFF;stroke:#E3E2D9;stroke-width:2}
+      .card{fill:#FFFFFF;stroke:#D8DDD2;stroke-width:2}
+      .accent{fill:#E8EFE5;stroke:#9EAF99;stroke-width:2}
+      .dark{fill:#27352D}.muted{fill:#66736A}.line{stroke:#849681;stroke-width:3;fill:none;marker-end:url(#arrow)}
+      .title{font:700 34px 'Inter','Noto Sans SC','PingFang SC',sans-serif;fill:#26332C}
+      .subtitle{font:16px 'Inter','Noto Sans SC','PingFang SC',sans-serif;fill:#68756C}
+      .step{font:700 15px 'Inter',sans-serif;letter-spacing:1.4px;fill:#6B8068}
+      .name{font:700 23px 'Inter','Noto Sans SC','PingFang SC',sans-serif;fill:#26332C}
+      .body{font:16px 'Inter','Noto Sans SC','PingFang SC',sans-serif;fill:#5D695F}
+      .small{font:14px 'Inter','Noto Sans SC','PingFang SC',sans-serif;fill:#647168}
+      .pill{fill:#EDF1E9}
+    </style>
+  </defs>
+  <rect class="bg" width="1600" height="760" rx="28"/>
+  <text class="title" x="72" y="78">从对话，到可复核的行动记录</text>
+  <text class="subtitle" x="72" y="112">Life Ledger runs inside DSH · 下面是产品处理链路示意，不表示所有步骤都会自动发生</text>
+
+  <rect class="panel" x="56" y="146" width="1488" height="426" rx="24"/>
+  <text class="step" x="88" y="184">01 / INPUT &amp; UNDERSTANDING</text>
+  <text class="step" x="88" y="402">02 / PLANNING &amp; CONTROL</text>
+
+  <!-- top row -->
+  <rect class="card" x="88" y="210" width="300" height="150" rx="18"/>
+  <text class="step" x="112" y="244">01</text>
+  <text class="name" x="112" y="282">用户与 AI 对话</text>
+  <text class="body" x="112" y="314">DSH 会话消息</text>
+  <text class="small" x="112" y="340">用户先开启本会话台账</text>
+
+  <path class="line" d="M392 285 H438"/>
+  <rect class="card" x="446" y="210" width="300" height="150" rx="18"/>
+  <text class="step" x="470" y="244">02</text>
+  <text class="name" x="470" y="282">消息采集</text>
+  <text class="body" x="470" y="314">按角色与会话开关过滤</text>
+  <text class="small" x="470" y="340">在回合结束后整理记录</text>
+
+  <path class="line" d="M750 285 H796"/>
+  <rect class="accent" x="804" y="210" width="300" height="150" rx="18"/>
+  <text class="step" x="828" y="244">03</text>
+  <text class="name" x="828" y="282">结构化事实</text>
+  <text class="body" x="828" y="314">分类、字段、来源与版本</text>
+  <text class="small" x="828" y="340">关键词默认；模型抽取可选</text>
+
+  <path class="line" d="M1108 285 H1154"/>
+  <rect class="accent" x="1162" y="210" width="300" height="150" rx="18"/>
+  <text class="step" x="1186" y="244">04</text>
+  <text class="name" x="1186" y="282">认知形成</text>
+  <text class="body" x="1186" y="314">确认 / 推断 / 待验证</text>
+  <text class="small" x="1186" y="340">每条判断回指事实 ID</text>
+
+  <!-- turn to second row -->
+  <path class="line" d="M1312 362 V424"/>
+  <rect class="card" x="1162" y="438" width="300" height="112" rx="18"/>
+  <text class="step" x="1186" y="468">05</text>
+  <text class="name" x="1186" y="502">目标与任务</text>
+  <text class="small" x="1186" y="530">目标由用户决定 · 任务可追踪</text>
+
+  <path class="line" d="M1158 494 H1112"/>
+  <rect class="card" x="804" y="438" width="300" height="112" rx="18"/>
+  <text class="step" x="828" y="468">06</text>
+  <text class="name" x="828" y="502">行动候选</text>
+  <text class="small" x="828" y="530">建议不等于执行</text>
+
+  <path class="line" d="M800 494 H754"/>
+  <rect class="accent" x="446" y="438" width="300" height="112" rx="18"/>
+  <text class="step" x="470" y="468">07</text>
+  <text class="name" x="470" y="502">授权检查</text>
+  <text class="small" x="470" y="530">L3 范围与可逆 · L4 当场批准</text>
+
+  <path class="line" d="M442 494 H396"/>
+  <rect class="card" x="88" y="438" width="300" height="112" rx="18"/>
+  <text class="step" x="112" y="468">08</text>
+  <text class="name" x="112" y="502">执行记录与审计</text>
+  <text class="small" x="112" y="530">完成 / 拒绝 / 失败均留痕</text>
+
+  <rect x="56" y="600" width="1488" height="104" rx="20" fill="#E8EDE5"/>
+  <text class="step" x="88" y="635">GUARDRAILS</text>
+  <text class="name" x="88" y="674">事实是依据</text>
+  <text class="body" x="278" y="674">推断不自动变成事实</text>
+  <path d="M560 642 V682" stroke="#C4CEC0" stroke-width="2"/>
+  <text class="name" x="602" y="674">本地事实为准</text>
+  <text class="body" x="814" y="674">远端出口默认关闭</text>
+  <path d="M1060 642 V682" stroke="#C4CEC0" stroke-width="2"/>
+  <text class="name" x="1100" y="674">高风险操作</text>
+  <text class="body" x="1280" y="674">每次当场授权</text>
+</svg>
