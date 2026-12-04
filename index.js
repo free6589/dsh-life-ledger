@@ -1348,9 +1348,21 @@ export async function apply(ctx, rawConfig) {
   }
 
   const actionLog = createActionLog({ limit: 500, now: () => new Date() })
+  // L3 注册表：allowed 里常挂 L3，但闸认的是 grants——默认空 = L3 全拒。
+  // grants 走 live 配置的现取函数，设置页手写 profile 加一行不用重启就生效。
+  // 注意：登记只是"允许过闸"，L3 仍要求可逆且每次留痕；L4 不在这里，
+  // 它只认当场批准（见 lib/action.js 的 authorize）。
   const executor = createExecutor({
     log: actionLog,
-    allowed: ['L0', 'L1', 'L2'],
+    allowed: ['L0', 'L1', 'L2', 'L3'],
+    grants: () => {
+      try {
+        const value = config.actionGrants
+        return Array.isArray(value) ? value : []
+      } catch {
+        return []
+      }
+    },
     now: () => new Date(),
   })
 
