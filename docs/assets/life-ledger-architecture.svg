@@ -78,7 +78,7 @@
   <text class="k" x="116" y="896">RUNTIME ONLY / NOT PERSISTED</text>
   <text class="p" x="116" y="926">行动账（最多 500 条）与认知纠正簿为内存态；插件实例重建后不保留为跨重启历史</text>
 
-  <path class="dash" d="M392 762 H1280"/>
+  <path class="dash" d="M240 690 V650 H1390 V690"/>
   <rect class="sand" x="1288" y="690" width="206" height="256" rx="18"/>
   <text class="k" x="1314" y="724">OPTIONAL REMOTE</text>
   <text class="h" x="1314" y="764">Graphiti</text>
