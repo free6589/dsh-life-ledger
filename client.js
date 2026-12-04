@@ -1175,6 +1175,20 @@ window.__ModuleLoader__.load({
             ]),
 
 
+        // 4. 账桌面板 — 开关。关掉后账桌入口与页面不再出现。
+        card('deskPanel', 'deskPanel.title', undefined, deskPanelPaths, () => {
+          const ops = []
+          const invalid = []
+          if (Object.prototype.hasOwnProperty.call(edits, 'deskPanel')) {
+            ops.push({ op: 'set', path: ['deskPanel'], value: edits.deskPanel === true })
+          }
+          return { ops, invalid }
+        }, [
+          h('div', { key: 'deskPanelFlags', style: { display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px' } },
+            booleanRow({ t, field: 'deskPanel', label: t('deskPanel.enabled'), hint: t('deskPanel.enabledNote'), value, edits, edit, writable }),
+          ),
+        ]),
+
         groupLabel('settings.group.storage', 'settings.group.storageNote'),
         // 2. 跨会话库 — 开关 + 自动开启目录多行列表（加号添加、行内删除）。
         //    目录以数组存，空数组合法（autoOn 仍开，只是没有目录会触发自动开）。
@@ -2312,18 +2326,4 @@ window.__ModuleLoader__.load({
       },
     }
   },
-})        // 4. 账桌面板 — 开关。关掉后账桌入口与页面不再出现。
-        card('deskPanel', 'deskPanel.title', undefined, deskPanelPaths, () => {
-          const ops = []
-          const invalid = []
-          if (Object.prototype.hasOwnProperty.call(edits, 'deskPanel')) {
-            ops.push({ op: 'set', path: ['deskPanel'], value: edits.deskPanel === true })
-          }
-          return { ops, invalid }
-        }, [
-          h('div', { key: 'deskPanelFlags', style: { display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px' } },
-            booleanRow({ t, field: 'deskPanel', label: t('deskPanel.enabled'), hint: t('deskPanel.enabledNote'), value, edits, edit, writable }),
-          ),
-        ]),
-
-
+})
