@@ -50,13 +50,13 @@ import { renderSection } from './lib/section.js'
 import { CASE_TYPES, CASE_TYPE_LABELS, createVerdictStore } from './lib/verdicts.js'
 import { activeCognitions, cognitionIdOf, deriveCognitions, renderCognitionBlock } from './lib/cognition.js'
 import { applyDispositions, dispositionOf } from './lib/cognition-ledger.js'
-import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
+import { actionOf, createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
 import { buildDigestAction, renderDigestText } from './lib/action-kinds.js'
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
 import { exportFacts, findConflicts, importFacts, memorySample, searchFacts } from './lib/facts.js'
 import { renderAuditBlock, summarizeAudit } from './lib/audit.js'
 import { describeState, summarizeOverview } from './lib/overview.js'
-import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
+import { TASK_STATUSES, listPending, taskEventFromSuggestion, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
 
 /**
@@ -2566,8 +2566,8 @@ export async function apply(ctx, rawConfig) {
     commandRuntime = commandCtx.commands
     commandCtx.commands.register({
       name: COMMAND_NAME,
-      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`import <JSON数组>` 导回事实（一次最多 100 条）；`audit [n]` 看审计（只读）；`search <关键词> [条数]` 按词找事实；`digest` 跑周期小结（L3，需登记 digest 范围）；`act <key>` 记下一条建议',
-      input: { hint: 'on|off|status|desk|desk-json|export|import|audit|search|digest|act <key>' },
+      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`import <JSON数组>` 导回事实（一次最多 100 条）；`audit [n]` 看审计（只读）；`search <关键词> [条数]` 按词找事实；`digest` 跑周期小结（L3，需登记 digest 范围）；`act <key> [时限]` 记下建议，加时限则派成差事',
+      input: { hint: 'on|off|status|desk|desk-json|export|import|audit|search|digest|act <key> [时限]' },
       handler: ({ agent, rawInput }) => {
         const word = rawInput.trim().toLowerCase()
         // 子命令是首词：`parseCommand` 给的 rawInput 带前导空格、后跟整段参数
@@ -2942,14 +2942,20 @@ export async function apply(ctx, rawConfig) {
           const brain = brainText()
           return { kind: 'success', text: `${note}${desk}\n${stale}${brain === '' ? '' : `\n\n${brain}`}` }
         }
-        // 执行一条已提出的建议：`/life-ledger act <actionKey>`。
+        // 执行一条已提出的建议：`/life-ledger act <actionKey> [时限]`。
         //
         // 只认账上真的提出过的那一条（先 discoverCandidates 现算一遍，再按 key 找），
-        // 所以不能凭手打一个 key 就凭空执行。级别由那条建议自己带着——现在是 L1/L2，
-        // 也就是"问一句"或"建个差事"，都不是不可逆的事。
+        // 所以不能凭手打一个 key 就凭空执行。级别由那条建议自己带着——现在全是 L1。
+        //
+        // 不带时限 = 老路：只"记下"（L1，不动账）。带时限 = 用户亲手派活：
+        // 建议原话抄成差事内容，时限按给的解析，L2 建差事 + 挂闹钟 + 行动账留痕。
+        // 时限是用户亲手给的，机器不发明——这就是 L2 在这里唯一的生产者。
         if (word.startsWith('act')) {
-          const key = rawInput.trim().slice(3).trim()
-          if (key === '') return { kind: 'error', text: '用法：/life-ledger act <actionKey>（先跑 /life-ledger desk 看有哪些）' }
+          const rest = rawInput.trim().slice(3).trim()
+          const gap = rest.search(/\s/u)
+          const key = gap < 0 ? rest : rest.slice(0, gap)
+          const deadlineRaw = gap < 0 ? '' : rest.slice(gap).trim()
+          if (key === '') return { kind: 'error', text: '用法：/life-ledger act <actionKey> [时限]（先跑 /life-ledger desk 看有哪些；时限如 2026-12-20，或"无"）' }
           void refreshTasks()
           const candidates = discoverCandidates({
             drifts: (() => {
@@ -2978,6 +2984,73 @@ export async function apply(ctx, rawConfig) {
           if (picked === undefined) {
             return { kind: 'error', text: `账上没有这条建议：${key}。跑 /life-ledger desk 看现在有哪些。` }
           }
+          // 派活路：L1 建议 + 用户亲手给的时限 = L2 建差事。digest 那种 L3 不在此路；
+          // 非 L1 的建议（以后万一有）也不在此路——升级只能用户亲手升，不能 Routine 滑。
+          if (deadlineRaw !== '') {
+            if (picked.level !== 'L1') {
+              return { kind: 'error', text: `这条是 ${picked.level}，act 只给 L1 建议派活——不可逆的事不在输入框里办。` }
+            }
+            const sessionId = agent.session.id
+            let event = null
+            let taskId = ''
+            try {
+              // 缺省 seq 取这一眼的毫秒时刻：同一毫秒里连着派两条也不会撞成一条
+              // （差事工具同例，撞了往后挪一格）。显式给 seq 就是"这一次事件"。
+              let seq = Date.now()
+              const taken = new Set(mirror.tasks.map(task => task.taskId))
+              while (taken.has(taskIdOf(sessionId, seq))) seq += 1
+              taskId = taskIdOf(sessionId, seq)
+              const cfg = config.snapshot()
+              const goalId = picked.payload !== null && typeof picked.payload === 'object'
+                && typeof picked.payload.goalId === 'string' ? picked.payload.goalId : undefined
+              event = taskEventFromSuggestion({
+                reason: picked.reason,
+                goalId,
+                sessionId,
+                seq,
+                deadline: deadlineRaw,
+                issuedAt: new Date(),
+                frameworkVersion: cfg.frameworkVersion,
+              })
+              taskOf(event)
+            } catch (cause) {
+              return {
+                kind: 'error',
+                text: '差事没派出去：' + (cause instanceof Error ? cause.message : String(cause)),
+              }
+            }
+            const at = new Date().toISOString()
+            const action = actionOf({
+              actionKey: `act-task:${picked.actionKey}`,
+              level: 'L2',
+              kind: 'create-task',
+              reason: `派活：${picked.reason}`,
+              evidence: [picked.actionKey, ...picked.evidence],
+              payload: { reversible: true, taskId },
+              rollback: '完成或改口该差事（差事工具 complete/amend）',
+              at,
+            })
+            // perform 里三连：落本子、刷新这一眼、对齐闹钟（差事工具同序）。
+            // 同一 key 同一天重派走执行器判重（skipped），不会立第二格。
+            const done = executor.run({
+              action,
+              perform: async () => {
+                const outcome = await memory.taskBook.registerTask(event)
+                await refreshTasks()
+                await pusher.reconcile(mirror.tasks, { actorSessionId: sessionId })
+                return { taskId: outcome.task.taskId, created: outcome.created }
+              },
+            })
+            void done.then((outcome) => {
+              if (outcome.ok !== true && outcome.status !== 'skipped') {
+                ctx.logger.warn('life-ledger: 派活 %s 没成（%s）', picked.actionKey, outcome.reason)
+              }
+            })
+            return {
+              kind: 'success',
+              text: `派活已送出：${picked.reason}\n时限 ${event.deadline === null ? '不设时限' : event.deadline}。差事 ${taskId}（同一条重派会判重，不立第二格）。落账与闹钟走行动账，结果以 /life-ledger audit 为准。`,
+            }
+          }
           // 执行体只做"记下来"这一件事：把这条建议写进行动账，作为"已确认要跟进"。
           // 真正改状态的动作（建差事、发提醒）走既有工具，不在这里重复实现。
           const done = executor.run({
@@ -2992,7 +3065,7 @@ export async function apply(ctx, rawConfig) {
           })
           return {
             kind: 'success',
-            text: `记下了：${picked.reason}\n级别 ${picked.level}（${picked.level === 'L1' ? '建议，不动账' : '可建差事/提醒'}）。要真改状态，用对话或差事工具。`,
+            text: `记下了：${picked.reason}\n级别 ${picked.level}（建议，不动账）。要派成差事，在 key 后面加时限：/life-ledger act ${picked.actionKey} 2026-12-20（或"无"）。`,
           }
         }
         if (word === '' || word === 'status') {
