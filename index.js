@@ -52,7 +52,7 @@ import { activeCognitions, cognitionIdOf, deriveCognitions, renderCognitionBlock
 import { applyDispositions, dispositionOf } from './lib/cognition-ledger.js'
 import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
-import { exportFacts, findConflicts, importFacts } from './lib/facts.js'
+import { exportFacts, findConflicts, importFacts, memorySample } from './lib/facts.js'
 import { renderAuditBlock, summarizeAudit } from './lib/audit.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
@@ -2717,6 +2717,29 @@ export async function apply(ctx, rawConfig) {
           } catch {
             candidates = []
           }
+          // 记忆一览 + 审计：八个视图的数据层第一步。只给数据，不排版——
+          // 排版是客户端的事（client.js 的大脑视图以后按块认领）。
+          // 块各自 try，坏一块不连累整页（与上面各块同一口径）。
+          let memoryView = { total: 0, byCategory: {}, recent: [] }
+          try {
+            memoryView = memorySample(
+              (() => { try { return memory.factsSnapshot() } catch { return [] } })(),
+              { limit: 20 },
+            )
+          } catch {
+            memoryView = { total: 0, byCategory: {}, recent: [] }
+          }
+          let auditView = null
+          try {
+            auditView = summarizeAudit({
+              actions: (() => { try { return actionLog.list() } catch { return [] } })(),
+              facts: (() => { try { return memory.factsSnapshot() } catch { return [] } })(),
+              now: new Date(),
+              limit: 10,
+            })
+          } catch {
+            auditView = null
+          }
           const payload = {
             active: state.active === true,
             readAt: mirror.readAt === null ? null : new Date(mirror.readAt).toISOString(),
@@ -2728,6 +2751,8 @@ export async function apply(ctx, rawConfig) {
             candidates,
             actions: actionLog.list(),
             actionStats: actionLog.stats(),
+            memory: memoryView,
+            audit: auditView,
             stats: {
               facts: (() => {
                 try {
