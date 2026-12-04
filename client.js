@@ -1777,8 +1777,8 @@ window.__ModuleLoader__.load({
       )
 
       // ── 大脑视图 ──────────────────────────────────────────────
-      // 四块，各自成段：认知 / 目标 + 偏差 / 行动 / 状态。数据来自 `desk-json`，
-      // 与上面那份文字账桌互不影响——一路坏了另一路照样显示。
+      // 七块，各自成段：总览 / 状态 / 认知 / 目标 + 偏差 / 行动 / 记忆 / 审计。
+      // 数据来自 `desk-json`，与上面那份文字账桌互不影响——一路坏了另一路照样显示。
       const raw = brain.data
       const brainRow = (key, main, meta) => h('div', { key, style: DESK_STYLE.caseRow, 'data-cl-brain': key },
         h('div', { style: DESK_STYLE.caseHead },
@@ -1805,6 +1805,12 @@ window.__ModuleLoader__.load({
         ? auditActions.byStatus
         : {}
       const auditRevisions = (auditView && Array.isArray(auditView.revisions)) ? auditView.revisions : []
+      // 总览：八个视图之首。宿主给计数 + 要紧事，null 就是那一路坏了——
+      // 显失败行，不冒充"一切正常"。
+      const overviewView = (raw && raw.overview) || null
+      const urgentRows = (overviewView && Array.isArray(overviewView.urgent)) ? overviewView.urgent : []
+      const driftKind = kind => (kind === 'overdue' ? t('desk.brain.overdue')
+        : kind === 'closing' ? t('desk.brain.closing') : t('desk.brain.stalled'))
 
       const cognitionKind = kind => (kind === 'confirmed' ? t('desk.brain.confirmed') : kind === 'hypothesis' ? t('desk.brain.hypothesis') : t('desk.brain.inferred'))
 
@@ -1818,6 +1824,17 @@ window.__ModuleLoader__.load({
         brain.status === 'idle' || brain.status === 'loading'
           ? h('p', { style: DESK_STYLE.note }, t('desk.loading'))
           : null,
+        // 总览：先说"现在怎么样"，再看各块细节。要紧事最多 5 条，
+        // 全是 0 就显一句"一切正常"——空页本身就是答案。
+        block('overview', 'desk.brain.overview', overviewView === null
+          ? h('p', { style: DESK_STYLE.line }, t('desk.brain.overviewFailed'))
+          : h('div', null,
+            h('p', { style: DESK_STYLE.line },
+              `${t('desk.brain.active')} ${String(overviewView.openGoals ?? 0)} · ${t('desk.brain.overdue')} ${String(overviewView.overdue ?? 0)} · ${t('desk.brain.stalled')} ${String(overviewView.stalled ?? 0)} · ${t('desk.brain.closing')} ${String(overviewView.closing ?? 0)}`),
+            urgentRows.length === 0
+              ? h('p', { style: DESK_STYLE.line }, t('desk.brain.allCalm'))
+              : h('div', { style: DESK_STYLE.rows }, urgentRows.map((item, index) =>
+                brainRow(`urg-${index}`, `${String(item.title ?? '')}${item.detail ? `：${String(item.detail)}` : ''}`, driftKind(item.kind)))))),
         // 状态：四个引擎各一句。
         block('state', 'desk.brain.status',
           h('div', { style: DESK_STYLE.score },

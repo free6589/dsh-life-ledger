@@ -54,6 +54,7 @@ import { createActionLog, createExecutor, discoverCandidates, renderActionBlock 
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
 import { exportFacts, findConflicts, importFacts, memorySample } from './lib/facts.js'
 import { renderAuditBlock, summarizeAudit } from './lib/audit.js'
+import { summarizeOverview } from './lib/overview.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
 import { SUBTYPES, subtypeLabel } from './lib/taxonomy.js'
 
@@ -2740,6 +2741,19 @@ export async function apply(ctx, rawConfig) {
           } catch {
             auditView = null
           }
+          // 总览：八个视图之首。输入是上面已经算好的四样，不重新读库。
+          let overviewView = null
+          try {
+            overviewView = summarizeOverview({
+              goals: goalRows,
+              drifts: driftRows,
+              candidates,
+              memoryTotal: memoryView.total,
+              now: new Date(),
+            })
+          } catch {
+            overviewView = null
+          }
           const payload = {
             active: state.active === true,
             readAt: mirror.readAt === null ? null : new Date(mirror.readAt).toISOString(),
@@ -2753,6 +2767,7 @@ export async function apply(ctx, rawConfig) {
             actionStats: actionLog.stats(),
             memory: memoryView,
             audit: auditView,
+            overview: overviewView,
             stats: {
               facts: (() => {
                 try {
