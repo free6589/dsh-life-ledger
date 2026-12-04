@@ -52,7 +52,7 @@ import { activeCognitions, cognitionIdOf, deriveCognitions, renderCognitionBlock
 import { applyDispositions, dispositionOf } from './lib/cognition-ledger.js'
 import { createActionLog, createExecutor, discoverCandidates, renderActionBlock } from './lib/action.js'
 import { createGoalStore, goalDrift, renderGoalDrift } from './lib/goals.js'
-import { exportFacts, findConflicts, importFacts, memorySample } from './lib/facts.js'
+import { exportFacts, findConflicts, importFacts, memorySample, searchFacts } from './lib/facts.js'
 import { renderAuditBlock, summarizeAudit } from './lib/audit.js'
 import { summarizeOverview } from './lib/overview.js'
 import { TASK_STATUSES, listPending, taskIdOf, taskOf } from './lib/tasks.js'
@@ -405,6 +405,30 @@ export const COGNITION_TOOL_NAME = 'life_ledger_cognition'
 
 /** 四个 action。没有第五个——撤销不在本系统里。 */
 export const TASK_ACTIONS = Object.freeze(['register', 'complete', 'amend', 'list'])
+
+/**
+ * 命令首词：`/life-ledger export foo` 里 Host 给的 rawInput 是 " export foo"
+ * （前导空格 + 整段参数，见 `parseCommand`），所以路由看首词，不看整串。
+ * 纯函数，提出来只为让回归测试钉住它——逻辑只有一行。
+ */
+export function subcommandOf(rawInput) {
+  const word = String(rawInput ?? '').trim().toLowerCase()
+  return word.split(/\s+/u)[0] ?? ''
+}
+
+/**
+ * 检索参数：最后一个纯数字词算条数（ clamp 1..100），其余拼起来是查询。
+ * 关键词本身含数字（如 70.3）不受影响，因为条数只认末尾那一个。
+ * 纯函数，提出来只为让回归测试钉住边界——"search 10" 是查"10"不是 10 条。
+ */
+export function searchArgs(rest) {
+  const tokens = String(rest ?? '').trim().split(/\s+/u).filter(token => token !== '')
+  const tail = tokens[tokens.length - 1]
+  const hasLimit = tokens.length > 1 && /^[0-9]+$/u.test(tail ?? '')
+  const limit = hasLimit ? Math.min(Math.max(parseInt(tail, 10), 1), 100) : 20
+  const query = hasLimit ? tokens.slice(0, -1).join(' ') : tokens.join(' ')
+  return { query, limit }
+}
 
 /**
  * 参数里表示「用户明确说不设时限」的那个词。
@@ -2541,10 +2565,17 @@ export async function apply(ctx, rawConfig) {
     commandRuntime = commandCtx.commands
     commandCtx.commands.register({
       name: COMMAND_NAME,
-      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`import <JSON数组>` 导回事实（一次最多 100 条）；`audit [n]` 看审计（只读）；`act <key>` 记下一条建议',
-      input: { hint: 'on|off|status|desk|desk-json|export|import|audit|act <key>' },
+      description: '开关本会话的生活台账：设定注入、记录派生、跨会话累计与查询工具。`desk` 念一遍账桌（欠账 / 案底 / 赏罚 / 认知 / 目标 / 行动，只读）；`desk-json` 给界面用的结构化输出；`export [sessionId] [category]` 导出事实（JSON）；`import <JSON数组>` 导回事实（一次最多 100 条）；`audit [n]` 看审计（只读）；`search <关键词> [条数]` 按词找事实；`act <key>` 记下一条建议',
+      input: { hint: 'on|off|status|desk|desk-json|export|import|audit|search|act <key>' },
       handler: ({ agent, rawInput }) => {
         const word = rawInput.trim().toLowerCase()
+        // 子命令是首词：`parseCommand` 给的 rawInput 带前导空格、后跟整段参数
+        // （" export foo"），所以 `word === 'export'` 这种比法只能命中无参调用——
+        // 带参的全掉到未知命令（`export 会话`、`audit 10`、`import [...]` 今天
+        // 就是这么坏的：实测 Host 源码的 parseCommand，rawInput 原样透传）。
+        // 首词切出来再比，各命令的 slice 取参原样不动；无参的 desk/desk-json/
+        // status 保持 `===` 不动——"desk 多打个词"继续报错，不替用户猜。
+        const sub = subcommandOf(rawInput)
         // 账桌：只读面板念的三段正文。面板拿不到本子，只把这里的抬头切段显示；
         // 核销权在对话里，所以这里一个能改账的入口都没有（§8.1）。
         //
@@ -2573,7 +2604,7 @@ export async function apply(ctx, rawConfig) {
         //
         // 一次最多 100 条：命令通道是纯文本，几千条的 JSON 会撑爆一条消息。
         // 超了就报数，让用户分批导——静默截断等于让人以为"都恢复了"。
-        if (word === 'import') {
+        if (sub === 'import') {
           const jsonText = rawInput.trim().slice('import'.length).trim()
           if (jsonText === '') {
             return {
@@ -2622,12 +2653,48 @@ export async function apply(ctx, rawConfig) {
           }
           return { kind: 'success', text: lines.join('\n') }
         }
+        // 检索：`/life-ledger search <关键词> [条数]`
+        //
+        // 结构化过滤（分类/时间/会话）之外的另一条路：按词找话。子串匹配，
+        // 不分词（中文没空格可切，子串最诚实）；多词是 AND；只看有效行
+        // （墓碑软删，检索不可见是它的语义）。最后一个纯数字词算条数，
+        // 其余拼起来是查询——关键词本身含数字（如 70.3）不受影响，
+        // 因为条数只认末尾那一个。
+        if (sub === 'search') {
+          const rest = rawInput.trim().slice('search'.length).trim()
+          if (rest === '') {
+            return { kind: 'error', text: '用法：/life-ledger search <关键词> [条数]（如：/life-ledger search 体重 10）' }
+          }
+          const { query, limit } = searchArgs(rest)
+          try {
+            const facts = (() => { try { return memory.factsSnapshot() } catch { return [] } })()
+            const found = searchFacts(facts, { q: query, limit })
+            if (found.total === 0) {
+              return { kind: 'success', text: '没找到含“' + query + '”的事实。换词试试，或按分类/会话用 export 翻。' }
+            }
+            const lines = ['找到 ' + String(found.total) + ' 条（含“' + query + '”），看前 ' + String(found.hits.length) + ' 条：']
+            for (const hit of found.hits) {
+              const fact = hit.fact
+              const when = typeof fact.time === 'string' && fact.time !== '' ? '（' + fact.time + '）' : ''
+              lines.push('- ' + String(fact.id ?? '(unknown)') + when + '：' + String(fact.summary ?? ''))
+            }
+            if (found.total > found.hits.length) {
+              lines.push('还有 ' + String(found.total - found.hits.length) + ' 条没摆下——加词收窄，或调大条数（上限 100）。')
+            }
+            return { kind: 'success', text: lines.join('\n') }
+          } catch (cause) {
+            return {
+              kind: 'error',
+              text: '检索失败：' + (cause instanceof Error ? cause.message : String(cause)),
+            }
+          }
+        }
         // 审计：`/life-ledger audit [n]`
         //
         // 谁动了什么只读一页：本进程的行动账（重启即空）+ 落盘的事实修订。
         // 纯现算，不记新账——审计是看，看一眼不能留下痕迹。
         // n 是最近条数（默认 20，上限 100），非法输入回默认，不报错。
-        if (word === 'audit') {
+        if (sub === 'audit') {
           const parts = rawInput.trim().split(/\s+/u).slice(1)
           const arg = parts[0] !== undefined && parts[0] !== '' ? parts[0] : undefined
           try {
@@ -2645,7 +2712,7 @@ export async function apply(ctx, rawConfig) {
             }
           }
         }
-        if (word === 'export') {
+        if (sub === 'export') {
           const parts = rawInput.trim().split(/\s+/u).slice(1)
           const filter = {}
           if (parts[0] !== undefined && parts[0] !== '') filter.sessionId = parts[0]
