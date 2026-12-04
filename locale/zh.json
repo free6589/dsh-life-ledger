@@ -58,5 +58,13 @@
   "desk.brain.metricGoals": "活跃目标",
   "desk.brain.metricTasks": "待办任务",
   "desk.brain.metricOverdue": "逾期任务",
-  "desk.brain.metricActions": "行动记录"
+  "desk.brain.metricActions": "行动记录",
+  "settings.group.runtime": "运行与入口",
+  "settings.group.runtimeNote": "查看运行状态，并管理账桌入口显示。",
+  "settings.group.storage": "记忆与存储",
+  "settings.group.storageNote": "管理跨会话记忆、自动开启目录和远端存储出口。",
+  "settings.group.safety": "行动与安全",
+  "settings.group.safetyNote": "预授权只定义可通过的范围，不代表自动执行。",
+  "settings.group.data": "数据管理",
+  "settings.group.dataNote": "通过会话命令导出、导入、查询和审计数据。"
 }
