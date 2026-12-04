@@ -179,3 +179,20 @@ test('locale: 中英文键必须一一对应，漏键会让界面直接显示原
     assert.equal(typeof value === 'string' && value.trim() !== '', true, `en.${key} 是空的`)
   }
 })
+
+
+test('the desk exposes accessible brain views and preserves independent read channels', () => {
+  const source = read('client.js')
+  for (const view of ['overview', 'planning', 'cognition', 'memory', 'actions', 'audit', 'ledger']) {
+    assert.match(source, new RegExp("id: '" + view + "'"), '脑视图导航缺少 ' + view)
+  }
+  assert.match(source, /role: 'tablist'/u)
+  assert.match(source, /role: 'tab'/u)
+  assert.match(source, /aria-selected:/u)
+  assert.match(source, /data-cl-metric/u)
+  assert.match(source, /readLatest\.current\(sessionId\)/u, '文字账桌仍从 desk 通道独立读取')
+  assert.match(source, /readBrainLatest\.current\(sessionId\)/u, '结构化大脑仍从 desk-json 通道独立读取')
+  assert.match(source, /data-cl-surface': 'desk'/u, '生活台账 tab 保留只读账桌视图')
+  assert.match(source, /ctx\.remote\.commands\.execute\(sessionId, '\/life-ledger desk-json'/u)
+  assert.match(source, /ctx\.remote\.commands\.execute\(sessionId, '\/life-ledger desk'/u)
+})
