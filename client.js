@@ -105,34 +105,45 @@ window.__ModuleLoader__.load({
         'mode.label': '启用生活台账',
         'mode.description': '按会话记账：开着时设定注入本会话，用户和模型的消息进入台账，查询工具可用；默认关闭。',
 
-        'section.title': '生活台账',
-        'section.intro': '这里改的是机器配置，七张卡：运行状态、跨会话库、远端备份、账桌面板、L3 预授权、数据进出口、完整规则书。会话开关与规矩（作息/体重/释放）都不在这里——规矩在对话里改。',
+        'section.title': '设置',
+        'section.intro': '管理个人记忆、记录范围与行动权限。',
+        'status.session': '会话级控制',
+        'collection.autoOn.title': '自动开启',
+        'collection.autoOn.note': '设置哪些工作目录中的新会话可以自动开启生活台账。',
+        'memory.addItem': '添加目录',
+        'memory.removeItem': '移除此项',
+        'persona.title': 'Persona 预设',
+        'persona.note': '预设提供画像称谓与分类标签；六段注入文本由下方单独管理。',
+        'persona.secretary': '中性秘书',
+        'persona.ledgerDom': '归属台账（主从）',
+        'frameworkVersion.title': 'Framework Version',
+        'frameworkVersion.note': '分类规则或注入框架发生变化时同步升级，版本记录会附着在后续记忆记录上。'
 
-        'status.title': '运行状态（只读）',
-        'status.note': '总开关按会话生效，存在会话日志里。要开要关，去模型菜单里点“启用生活台账”，或在输入框执行 /life-ledger on|off。这一页只管全局部署值，不碰开关，所以翻页不会重启插件、也不会影响别的会话。',
+        'status.title': '运行状态',
+        'status.note': '生活台账的开关按会话生效，不在这里切换。请在模型菜单中开启，或运行下方命令。',
 
         'categories.title': '分类关键词（十类）',
         'categories.note': '命中关键词最多的分类胜出，并列时取先声明的一个，都不命中落「其他/未分类」。用逗号或换行分隔；留空表示这一类不参与匹配，记录仍会保留。',
         'categories.row': '关键词',
 
-        'roles.title': '采集角色',
-        'roles.note': '哪一方的消息进入台账。两边都关等于不记账，至少留一个。',
+        'roles.title': '记录哪些对话',
+        'roles.note': '选择要记录的消息来源；至少保留一项。',
         'roles.user': '用户消息',
         'roles.assistant': '模型回复',
 
-        'memory.title': '跨会话库',
-        'memory.memory': '写跨会话库（storageDomain）',
-        'memory.memoryNote': '关掉只停止写入，已入库的数据不删。',
-        'memory.autoOn': '目录级自动开',
+        'memory.title': '长期记忆',
+        'memory.memory': '启用跨会话记忆',
+        'memory.memoryNote': '保存重要记录，让不同会话之间能够延续上下文。关闭后停止新增写入，已有数据不会删除。',
+        'memory.autoOn': '按目录自动开启',
         'memory.autoOnNote': '只对下面列出的目录生效：那里的新会话在首个 turn 走正常命令通道开一次，日志留痕；手动关掉之后不再自动开。',
-        'memory.autoOnDirs': '自动开目录（加号添加，行内删除；留空=不自动开）',
+        'memory.autoOnDirs': '自动开启目录',
         'memory.injectFiles': '注入文件（加号添加，行内删除；留空=不注入任何文件）',
         'memory.injectFilesNote': '挂载期只读一次，内容原样进提示词，不解析不外传。文件缺失或读不动就静默跳过，不占位、不报错——autoOnDirs 之外的部署没有它们也照常。文件改动需重启会话才生效。',
 
-        'remote.title': '远端备份',
-        'remote.note': '默认关闭。打开后每条本地落地的 facts 行会多发一份到远端；远端连不上时本地写、查、画像都照常，只是少一份抄本。超时、队列与密钥路径是内部参数，不在这里设。',
+        'remote.title': '远端 Graphiti 出口',
+        'remote.note': '本地记忆始终是事实来源。远端出口为可选能力，默认关闭；启用后会把符合条件的记录发送到配置的 Graphiti 服务。',
         'remote.enabled': '启用远端出口',
-        'remote.enabledNote': '关掉时 lib/remote.js 返回一个不碰 fs / crypto / 网络的 no-op，本地行为与未配置时逐字节相同。',
+        'remote.enabledNote': '关闭时不会向远端发送数据，本地记录与查询照常工作。',
         'remote.url': '远端地址',
         'remote.urlNote': '例如 http://127.0.0.1:8000；留空表示没有可达地址（远端关着时通常就是空）。',
         'remote.sealMode': '密封模式',
@@ -144,8 +155,8 @@ window.__ModuleLoader__.load({
         'deskPanel.enabled': '显示账桌面板',
         'deskPanel.enabledNote': '账桌是侧边栏那列给用户看的只读面板（欠账/案底/赏罚）。关掉后侧边栏入口与主区页面都不再出现；这是机器配置，随时可再开。',
 
-        'grants.title': 'L3 预授权范围',
-        'grants.note': '行动种类名，一行一个；空着就是 L3 全关。登记只是允许过闸，执行仍要求可逆并留痕。',
+        'grants.title': '允许自动执行的操作范围',
+        'grants.note': '只允许范围内且满足可逆条件的操作通过；预授权不等于自动执行。删除、数据外发等高风险操作仍需当场批准。',
 
         'data.title': '数据进出口',
         'data.exportHint': '导出事实（JSON）：后面可跟会话和分类，一次最多 500 条。',
@@ -171,8 +182,8 @@ window.__ModuleLoader__.load({
         'method.detailDoc': '方法论文档路径',
         'method.detailDocNote': '相对本插件包目录；提示词里只给解析后的绝对路径。',
 
-        'advanced.title': '高级（改了要升版本号）',
-        'advanced.warning': '这里改的是口径本体：分类关键词、注入框架六段、方法论文档路径。任何改动都要 bump frameworkVersion，旧记录不按新口径重解（流程见 docs/METHOD.md 第十四节）。',
+        'advanced.title': '高级配置',
+        'advanced.warning': '这里包括分类关键词、Persona、注入框架文本和方法论文档路径。任何修改都必须同步升级 Framework Version；旧记录不会按新口径重新解释。',
 
         'save': '保存',
         'revert': '还原',
@@ -214,14 +225,12 @@ window.__ModuleLoader__.load({
         'desk.score.balance': '余额',
         'desk.score.flow': '最近流水',
         'section.kicker': 'LIFE LEDGER / 个人智能工作区',
-        "settings.group.dataNote": "通过会话命令导出、导入、查询和审计数据。",
-        "settings.group.data": "数据管理",
-        "settings.group.safetyNote": "预授权只定义可通过的范围，不代表自动执行。",
-        "settings.group.safety": "行动与安全",
-        "settings.group.storageNote": "管理跨会话记忆、自动开启目录和远端存储出口。",
-        "settings.group.storage": "记忆与存储",
-        "settings.group.runtimeNote": "查看运行状态，并管理账桌入口显示。",
-        "settings.group.runtime": "运行与入口",
+        "settings.group.basicNote": "管理常用开关与记录来源。",
+        "settings.group.basic": "基础设置",
+        "settings.group.collectNote": "设置自动开启范围，并管理需要注入的文件。",
+        "settings.group.collect": "记忆与自动采集",
+        "settings.group.securityNote": "管理远端出口、行动授权和数据操作。",
+        "settings.group.security": "安全与数据",
         'desk.brain.tagline': '记录、理解、规划与管理你的生活。',
         'desk.brain.navigation': '大脑视图导航',
         'desk.brain.statusLoading': '正在读取',
@@ -254,34 +263,45 @@ window.__ModuleLoader__.load({
         'mode.label': 'Enable life ledger',
         'mode.description': 'Record this session: while on, the framework is injected, user and model messages enter the ledger, and the query tool is available. Off by default.',
 
-        'section.title': 'Life ledger',
-        'section.intro': 'Machine configuration only, seven cards: master status, cross-session store, remote backup, the desk panel, L3 granted scopes, data takeout and the full rulebook. The per-session switch and the rules (routine/weight/release) are not here — the rules change in the conversation.',
+        'section.title': 'Settings',
+        'section.intro': 'Manage personal memory, recording scope, and action permissions.',
+        'status.session': 'Per-session control',
+        'collection.autoOn.title': 'Automatic opening',
+        'collection.autoOn.note': 'Choose which working directories may automatically enable Life Ledger for new sessions.',
+        'memory.addItem': 'Add directory',
+        'memory.removeItem': 'Remove this item',
+        'persona.title': 'Persona preset',
+        'persona.note': 'The preset provides profile terminology and labels; the six injected framework sections are managed separately below.',
+        'persona.secretary': 'Neutral secretary',
+        'persona.ledgerDom': 'Ownership ledger',
+        'frameworkVersion.title': 'Framework Version',
+        'frameworkVersion.note': 'Bump this when classification rules or injected framework text changes. The version is attached to subsequent memory records.'
 
-        'status.title': 'Master status (read-only)',
-        'status.note': 'The switch is per session and lives in the session log. Turn it on or off from the model menu (“Enable life ledger”), or run /life-ledger on|off in the composer. This page only changes deployment values, so nothing here restarts the plugin or affects another session.',
+        'status.title': 'Runtime status',
+        'status.note': 'The Life Ledger switch is controlled per session, not from this page. Enable it from the model menu or use the command below.',
 
         'categories.title': 'Classification keywords (ten categories)',
         'categories.note': 'The category with the most keyword hits wins; ties go to the one declared first, and no hit falls back to Other/uncategorised. Separate with commas or newlines; an empty list means that category never matches — records are still kept.',
         'categories.row': 'Keywords',
 
-        'roles.title': 'Captured roles',
-        'roles.note': 'Which side feeds the ledger. Turning both off records nothing; keep at least one.',
+        'roles.title': 'Messages to record',
+        'roles.note': 'Choose which messages are recorded. Keep at least one source enabled.',
         'roles.user': 'User messages',
         'roles.assistant': 'Assistant replies',
 
-        'memory.title': 'Cross-session store',
-        'memory.memory': 'Write the cross-session store (storageDomain)',
-        'memory.memoryNote': 'Turning this off stops writes only; stored rows are kept.',
-        'memory.autoOn': 'Directory auto-on',
+        'memory.title': 'Long-term memory',
+        'memory.memory': 'Enable cross-session memory',
+        'memory.memoryNote': 'Keep important records available across conversations. Turning this off stops new writes; existing data is kept.',
+        'memory.autoOn': 'Enable automatically by directory',
         'memory.autoOnNote': 'Applies only to the directories below: a new session there opens its ledger once at the first turn through the ordinary command channel, leaving a log trace. After a manual off it never auto-opens again.',
-        'memory.autoOnDirs': 'Auto-on directories (add with +, delete inline; empty = never auto-on)',
+        'memory.autoOnDirs': 'Directories that can open automatically',
         'memory.injectFiles': 'Injected files (add with +, delete inline; empty = inject no file)',
         'memory.injectFilesNote': 'Read once at mount, passed into the prompt verbatim — never parsed, never summarized. A missing or unreadable file is skipped silently, with no placeholder and no error. Changing a file needs a session restart to take effect.',
 
-        'remote.title': 'Remote backup',
-        'remote.note': 'Off by default. When on, every fact row that lands locally is also sent to the remote; if the remote is unreachable the local write, read and profile carry on with only that copy missing. Timeout, queue and the key path are internal parameters, not set here.',
+        'remote.title': 'Remote Graphiti outlet',
+        'remote.note': 'Local memory remains the source of truth. The remote outlet is optional and off by default; when enabled, eligible records are sent to the configured Graphiti service.',
         'remote.enabled': 'Enable the remote outlet',
-        'remote.enabledNote': 'When off, lib/remote.js returns a no-op that touches no fs / crypto / network, so local behavior is byte-for-byte the same as an unconfigured install.',
+        'remote.enabledNote': 'When disabled, no data is sent remotely. Local recording and search continue to work.',
         'remote.url': 'Remote URL',
         'remote.urlNote': 'For example http://127.0.0.1:8000; empty means no reachable address (the usual value while the remote is off).',
         'remote.sealMode': 'Seal mode',
@@ -293,8 +313,8 @@ window.__ModuleLoader__.load({
         'deskPanel.enabled': 'Show the desk panel',
         'deskPanel.enabledNote': 'The desk is the read-only sidebar panel for the subject (owed / record / account). Turning it off removes both the sidebar entry and the main page; this is machine configuration and can be turned back on at any time.',
 
-        'grants.title': 'L3 granted scopes',
-        'grants.note': 'One action kind per row; empty means L3 is fully off. Granting only opens the gate — execution still requires reversibility and leaves an audit trail.',
+        'grants.title': 'Allowed automatic action scope',
+        'grants.note': 'Only listed actions that meet the reversibility requirement can pass. Pre-authorization does not trigger execution; high-risk actions still require approval at the time.',
 
         'data.title': 'Data takeout',
         'data.exportHint': 'exports facts as JSON, optionally filtered by session and category, up to 500 rows per call.',
@@ -320,8 +340,8 @@ window.__ModuleLoader__.load({
         'method.detailDoc': 'Methodology document path',
         'method.detailDocNote': 'Relative to this plugin package; the prompt only ever carries the resolved absolute path.',
 
-        'advanced.title': 'Advanced (changes require a version bump)',
-        'advanced.warning': 'This is the rule body itself: classification keywords, the six injected framework parts, and the methodology document path. Any change means bumping frameworkVersion — old records are never re-judged under the new wording (the flow is in docs/METHOD.md section 14).',
+        'advanced.title': 'Advanced configuration',
+        'advanced.warning': 'This area contains classification keywords, Persona, injected framework text, and the methodology path. Every change requires a Framework Version bump; existing records are not reinterpreted under new rules.',
 
         'save': 'Save',
         'revert': 'Revert',
@@ -363,14 +383,12 @@ window.__ModuleLoader__.load({
         'desk.score.balance': 'Balance',
         'desk.score.flow': 'Recent entries',
         'section.kicker': 'LIFE LEDGER / PERSONAL INTELLIGENCE',
-        "settings.group.dataNote": "Export, import, search, and audit data through session commands.",
-        "settings.group.data": "Data management",
-        "settings.group.safetyNote": "Pre-authorization defines an allowed scope; it does not trigger execution.",
-        "settings.group.safety": "Actions and safety",
-        "settings.group.storageNote": "Manage cross-session memory, automatic directories, and remote storage.",
-        "settings.group.storage": "Memory and storage",
-        "settings.group.runtimeNote": "Review runtime status and control the ledger entry visibility.",
-        "settings.group.runtime": "Runtime",
+        "settings.group.basicNote": "Control everyday settings and recording sources.",
+        "settings.group.basic": "Basics",
+        "settings.group.collectNote": "Set automatic-opening rules and manage injected files.",
+        "settings.group.collect": "Memory & automatic capture",
+        "settings.group.securityNote": "Manage the optional remote outlet, action permissions, and data commands.",
+        "settings.group.security": "Security & data",
         'desk.brain.tagline': 'A calm space to record, understand, plan, and manage your life.',
         'desk.brain.navigation': 'Brain view navigation',
         'desk.brain.statusLoading': 'Reading data',
@@ -555,6 +573,11 @@ window.__ModuleLoader__.load({
 
     /** The six framework parts, keyed exactly as `config.framework` keys them. */
     const FRAMEWORK_ROWS = ['identity', 'authority', 'release', 'prohibitions', 'nonPunishment', 'supply']
+    const PERSONA_OPTIONS = [
+      { id: 'secretary', labelKey: 'persona.secretary' },
+      { id: 'ledger-dom', labelKey: 'persona.ledgerDom' },
+    ]
+    const FRAMEWORK_VERSION_PATTERN = new RegExp('^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$')
 
     /** Field skeleton shown when the mirror publishes no value to bind to. */
     const CONFIG_SKELETON = [
@@ -579,18 +602,18 @@ window.__ModuleLoader__.load({
       '    remote:                # { enabled, url, timeoutMs, queueLimit, sealMode, keyPath }，远端 Graphiti 出口',
     ].join('\n')
 
-    const PAGE = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', alignContent: 'start', gap: 14, padding: '8px 8px 20px', width: '100%', maxWidth: 1180, margin: '0 auto', minWidth: 0, boxSizing: 'border-box', color: 'var(--dsw-alias-label-primary, CanvasText)', fontSize: 13, lineHeight: '20px' }
+    const PAGE = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignContent: 'start', columnGap: 28, rowGap: 2, padding: '12px 10px 28px', width: '100%', maxWidth: 980, margin: '0 auto', minWidth: 0, boxSizing: 'border-box', color: 'var(--dsw-alias-label-primary, CanvasText)', fontSize: 13, lineHeight: '20px' }
     const CARD = {
-      border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.26))',
-      borderRadius: 12,
-      padding: '15px 16px',
-      background: 'var(--dsw-alias-bg-layer-1, transparent)',
+      border: '0',
+      borderRadius: 0,
+      padding: '12px 4px 16px',
+      background: 'transparent',
       minWidth: 0,
       boxSizing: 'border-box',
     }
     const CARD_TITLE = {
       margin: '0 0 6px',
-      fontSize: 15,
+      fontSize: 14,
       lineHeight: '20px',
       fontWeight: 650,
       color: 'var(--dsw-alias-label-primary, CanvasText)',
@@ -608,7 +631,7 @@ window.__ModuleLoader__.load({
     }
     const ROW = { display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start', minWidth: 0 }
     const HINT = { fontSize: 11, color: 'var(--dsw-alias-label-tertiary, GrayText)' }
-    const UI_CSS = "\n[data-cl-settings-page], [data-cl-surface=\"brain\"], [data-cl-surface=\"desk\"] { min-width: 0; }\n[data-cl-settings-page] [data-cl-card], [data-cl-settings-page] [data-cl-advanced] { min-width: 0; }\n[data-cl-settings-page] [data-cl-card=\"status\"], [data-cl-settings-page] [data-cl-advanced] { grid-column: 1 / -1; }\n[data-cl-settings-page] button, [data-cl-surface=\"brain\"] button, [data-cl-surface=\"desk\"] button { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease; }\n[data-cl-settings-page] button:not(:disabled):hover, [data-cl-surface=\"brain\"] button:not(:disabled):hover, [data-cl-surface=\"desk\"] button:not(:disabled):hover { border-color: var(--dsw-alias-label-tertiary, GrayText); }\n[data-cl-settings-page] button:focus-visible, [data-cl-settings-page] input:focus-visible, [data-cl-settings-page] select:focus-visible, [data-cl-settings-page] textarea:focus-visible, [data-cl-surface=\"brain\"] button:focus-visible, [data-cl-surface=\"desk\"] button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, Highlight); outline-offset: 2px; }\n[data-cl-settings-page] button:disabled, [data-cl-surface=\"brain\"] button:disabled, [data-cl-surface=\"desk\"] button:disabled { cursor: not-allowed; opacity: .55; }\n[data-cl-surface=\"brain\"] [role=\"tab\"][aria-selected=\"true\"] { color: var(--dsw-alias-label-primary, CanvasText); background: var(--dsw-alias-bg-layer-2, rgba(128,128,128,.1)); border-color: var(--dsw-alias-border-l2, rgba(128,128,128,.3)); }\n[data-cl-surface=\"brain\"] [role=\"tab\"]:hover:not([aria-selected=\"true\"]) { color: var(--dsw-alias-label-primary, CanvasText); }\n[data-cl-settings-page] input, [data-cl-settings-page] select, [data-cl-settings-page] textarea { max-width: 100%; }\n@media (prefers-reduced-motion: reduce) { [data-cl-settings-page] *, [data-cl-surface=\"brain\"] *, [data-cl-surface=\"desk\"] * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }\n"
+    const UI_CSS = "[data-cl-settings-page], [data-cl-surface=\"brain\"], [data-cl-surface=\"desk\"] { min-width: 0; }\n[data-cl-settings-page] { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n[data-cl-settings-page] [data-cl-card], [data-cl-settings-page] [data-cl-advanced] { min-width: 0; }\n[data-cl-settings-page] [data-cl-settings-group] { grid-column: 1 / -1; margin-top: 12px; padding: 16px 4px 3px; border-top: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.24)); }\n[data-cl-settings-page] [data-cl-card] { border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.18)); }\n[data-cl-settings-page] [data-cl-card=\"status\"], [data-cl-settings-page] [data-cl-advanced], [data-cl-settings-page] [data-cl-card=\"mirror\"] { grid-column: 1 / -1; }\n[data-cl-settings-page] button, [data-cl-surface=\"brain\"] button, [data-cl-surface=\"desk\"] button { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease; }\n[data-cl-settings-page] button:not(:disabled):hover, [data-cl-surface=\"brain\"] button:not(:disabled):hover, [data-cl-surface=\"desk\"] button:not(:disabled):hover { border-color: var(--dsw-alias-label-tertiary, GrayText); }\n[data-cl-settings-page] button:focus-visible, [data-cl-settings-page] input:focus-visible, [data-cl-settings-page] select:focus-visible, [data-cl-settings-page] textarea:focus-visible, [data-cl-surface=\"brain\"] button:focus-visible, [data-cl-surface=\"desk\"] button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, Highlight); outline-offset: 2px; }\n[data-cl-settings-page] button:disabled, [data-cl-surface=\"brain\"] button:disabled, [data-cl-surface=\"desk\"] button:disabled { cursor: not-allowed; opacity: .55; }\n[data-cl-settings-page] input, [data-cl-settings-page] select, [data-cl-settings-page] textarea { max-width: 100%; }\n[data-cl-settings-page] [data-cl-dir-list] > div, [data-cl-settings-page] [data-cl-file-list] > div, [data-cl-settings-page] [data-cl-grant-list] > div { min-width: 0; }\n[data-cl-settings-page] [data-cl-dir-list] input, [data-cl-settings-page] [data-cl-file-list] input, [data-cl-settings-page] [data-cl-grant-list] input { flex: 1 1 auto; min-width: 0; }\n[data-cl-settings-page] [data-cl-advanced] { border: 0 !important; border-top: 1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.24)) !important; border-radius: 0 !important; background: transparent !important; padding: 18px 4px 12px !important; }\n[data-cl-surface=\"brain\"] [role=\"tab\"][aria-selected=\"true\"] { color: var(--dsw-alias-label-primary, CanvasText); background: var(--dsw-alias-bg-layer-2, rgba(128,128,128,.1)); border-color: var(--dsw-alias-border-l2, rgba(128,128,128,.3)); }\n[data-cl-surface=\"brain\"] [role=\"tab\"]:hover:not([aria-selected=\"true\"]) { color: var(--dsw-alias-label-primary, CanvasText); }\n@media (max-width: 720px) { [data-cl-settings-page] { grid-template-columns: minmax(0, 1fr) !important; column-gap: 0; padding-left: 6px; padding-right: 6px; } }\n@media (prefers-reduced-motion: reduce) { [data-cl-settings-page] *, [data-cl-surface=\"brain\"] *, [data-cl-surface=\"desk\"] * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }"
 
     function inputStyle(disabled) {
       return {
@@ -1090,7 +1113,8 @@ window.__ModuleLoader__.load({
       const categoryPaths = categoryRows.map(row => ['categories', row.index, 'keywords'])
 
       const rolePaths = [['roles']]
-      const memoryPaths = [['memory'], ['autoOn'], ['autoOnDirs']]
+      const memoryPaths = [['memory']]
+      const autoOnPaths = [['autoOn'], ['autoOnDirs']]
       const grantsPaths = [['actionGrants']]
       // 注入文件单独成卡，位于记忆与存储分组；撤销与脏标记跟着自己的路径走。
       const injectFilesPaths = [['injectFiles']]
@@ -1098,6 +1122,8 @@ window.__ModuleLoader__.load({
       // 内部参数与安全考虑，配置键保留、页面不渲染。
       const remotePaths = [['remote', 'enabled'], ['remote', 'url'], ['remote', 'sealMode']]
       const frameworkPaths = FRAMEWORK_ROWS.map(key => ['framework', key])
+      const personaPaths = [['persona']]
+      const frameworkVersionPaths = [['frameworkVersion']]
       const docPaths = [['detailDoc']]
       const deskPanelPaths = [['deskPanel']]
       // The methodology path as text, not as a second copy of a literal: a served
@@ -1183,14 +1209,13 @@ window.__ModuleLoader__.load({
             // 镜像就绪时不占卡：正常状态就是五张主卡，没有多余的一块"可写"说明。
             : null,
 
-        groupLabel('settings.group.runtime', 'settings.group.runtimeNote'),
+        groupLabel('settings.group.basic', 'settings.group.basicNote'),
         // 1. 运行状态 — 只读。开关按会话生效，住在会话日志里，全局页不能摆它。
         h(Card, { id: 'status', title: t('status.title'), note: t('status.note') },
-          h('div', { 'data-cl-readonly': 'switch', style: { display: 'flex', alignItems: 'center', gap: 8 } },
-            h('span', { style: { ...TRACK, background: 'var(--dsw-alias-border-l2, GrayText)', opacity: 0.5 } },
-              h('span', { style: { ...THUMB, left: 2 } })),
+          h('div', { 'data-cl-readonly': 'true', 'aria-readonly': 'true', style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 } },
+            h('span', { style: { display: 'inline-flex', alignItems: 'center', padding: '3px 8px', borderRadius: 6, border: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.28))', color: 'var(--dsw-alias-label-secondary, GrayText)', fontSize: 11 } }, t('status.session')),
             h('span', { style: { fontSize: 12, color: 'var(--dsw-alias-label-secondary, GrayText)' } }, t('label')),
-            h('span', { style: HINT }, '/life-ledger on | off | status'),
+            h('code', { style: { fontSize: 11, color: 'var(--dsw-alias-label-tertiary, GrayText)' } }, '/life-ledger on | off | status'),
           ),
         ),
 
@@ -1219,15 +1244,20 @@ window.__ModuleLoader__.load({
           ),
         ]),
 
-        groupLabel('settings.group.storage', 'settings.group.storageNote'),
-        // 2. 跨会话库 — 开关 + 自动开启目录多行列表（加号添加、行内删除）。
-        //    目录以数组存，空数组合法（autoOn 仍开，只是没有目录会触发自动开）。
+        // Long-term memory is a basic setting; directory auto-open has its own save group.
         card('memory', 'memory.title', undefined, memoryPaths, () => {
+          if (!Object.prototype.hasOwnProperty.call(edits, 'memory')) return { ops: [], invalid: [] }
+          return { ops: [{ op: 'set', path: ['memory'], value: edits.memory === true }], invalid: [] }
+        }, [
+          booleanRow({ t, field: 'memory', label: t('memory.memory'), hint: t('memory.memoryNote'), value, edits, edit, writable }),
+        ]),
+
+        groupLabel('settings.group.collect', 'settings.group.collectNote'),
+        card('autoOn', 'collection.autoOn.title', 'collection.autoOn.note', autoOnPaths, () => {
           const ops = []
           const invalid = []
-          for (const [path, key] of [[['memory'], 'memory'], [['autoOn'], 'autoOn']]) {
-            if (!Object.prototype.hasOwnProperty.call(edits, key)) continue
-            ops.push({ op: 'set', path, value: edits[key] === true })
+          if (Object.prototype.hasOwnProperty.call(edits, 'autoOn')) {
+            ops.push({ op: 'set', path: ['autoOn'], value: edits.autoOn === true })
           }
           if (Object.prototype.hasOwnProperty.call(edits, 'autoOnDirs')) {
             const raw = Array.isArray(edits.autoOnDirs) ? edits.autoOnDirs : []
@@ -1244,13 +1274,12 @@ window.__ModuleLoader__.load({
           }
           return { ops, invalid }
         }, [
-          h('div', { key: 'flags', style: { display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px' } },
-            booleanRow({ t, field: 'memory', label: t('memory.memory'), hint: t('memory.memoryNote'), value, edits, edit, writable }),
+          h('div', { key: 'autoOnFlags', style: { display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px' } },
             booleanRow({ t, field: 'autoOn', label: t('memory.autoOn'), hint: t('memory.autoOnNote'), value, edits, edit, writable }),
           ),
-          h('div', { key: 'dirs', 'data-cl-dir-list': 'true', style: { flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 6 } },
+          h('div', { key: 'dirs', 'data-cl-dir-list': 'true', style: { flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } },
             h('span', { style: LABEL }, t('memory.autoOnDirs')),
-            dirsList().map((dir, index) => h('div', { key: `${index}`, style: { display: 'flex', gap: 6, alignItems: 'center' } },
+            dirsList().map((dir, index) => h('div', { key: String(index), style: { display: 'flex', gap: 6, alignItems: 'center', minWidth: 0 } },
               h('input', {
                 type: 'text',
                 'data-cl-field': `autoOnDirs.${index}`,
@@ -1258,11 +1287,12 @@ window.__ModuleLoader__.load({
                 disabled: !writable,
                 placeholder: t('form.empty'),
                 onChange: event => updateDir(index, event && event.target ? event.target.value : ''),
-                style: inputStyle(!writable),
+                style: { ...inputStyle(!writable), flex: '1 1 auto', minWidth: 0 },
               }),
               h('button', {
                 type: 'button',
                 'data-cl-dir-remove': String(index),
+                'aria-label': t('memory.removeItem'),
                 disabled: !writable,
                 onClick: () => removeDir(index),
                 style: BUTTON,
@@ -1274,10 +1304,9 @@ window.__ModuleLoader__.load({
               disabled: !writable,
               onClick: addDir,
               style: { ...BUTTON, alignSelf: 'flex-start' },
-            }, '+'),
+            }, t('memory.addItem')),
           ),
         ]),
-
             card('injectFiles', 'memory.injectFiles', 'memory.injectFilesNote', injectFilesPaths, () => {
               if (!Object.prototype.hasOwnProperty.call(edits, 'injectFiles')) return { ops: [], invalid: [] }
               const raw = Array.isArray(edits.injectFiles) ? edits.injectFiles : []
@@ -1318,6 +1347,7 @@ window.__ModuleLoader__.load({
               ),
             ]),
 
+        groupLabel('settings.group.security', 'settings.group.securityNote'),
         // 3. 远端备份 — 只展示 enabled / url / sealMode。timeoutMs、queueLimit、keyPath
         //    是内部参数与安全考虑（密钥路径不摆上设置页），配置键保留、页面不渲染。
         card('remote', 'remote.title', 'remote.note', remotePaths, () => {
@@ -1377,8 +1407,7 @@ window.__ModuleLoader__.load({
           )),
         ]),
 
-        groupLabel('settings.group.safety', 'settings.group.safetyNote'),
-        // 5. L3 预授权范围 — 行动种类名多行列表（加号添加、行内删除）。
+                // 5. L3 预授权范围 — 行动种类名多行列表（加号添加、行内删除）。
         //    空数组合法（= L3 全关）；登记只是允许过闸，执行仍要求可逆并留痕。
         card('grants', 'grants.title', 'grants.note', grantsPaths, () => {
           const ops = []
@@ -1426,7 +1455,6 @@ window.__ModuleLoader__.load({
           ),
         ]),
 
-        groupLabel('settings.group.data', 'settings.group.dataNote'),
         // 6. 数据进出口 — 只读指引。导出/导回/审计都在会话命令里做，
         //    设置页不摆按钮：导出是大段 JSON，下载链路没经过浏览器验证，
         //    先把命令和上限写清楚，比摆一个没验过的按钮诚实。
@@ -1449,11 +1477,13 @@ window.__ModuleLoader__.load({
 
         // 高级折叠区（默认合上）：分类关键词表、注入框架文本与方法论文档路径。
         // 这些内容会改变识别规则或方法口径，保留原有风险提示与独立保存机制。
-        h('section', { 'data-cl-advanced': 'true', style: { border: '1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.32))', borderRadius: 10, padding: '12px 14px', background: 'var(--dsw-alias-bg-layer-1, transparent)' } },
+        h('section', { 'data-cl-advanced': 'true', style: { gridColumn: '1 / -1', border: 0, borderTop: '1px solid var(--dsw-alias-border-l2, rgba(128,128,128,.24))', borderRadius: 0, padding: '18px 4px 12px', background: 'transparent', minWidth: 0 } },
           h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
             h('button', {
               type: 'button',
               'data-cl-advanced-toggle': 'true',
+              'aria-expanded': advancedOpen,
+              'aria-controls': 'cl-advanced-content',
               onClick: () => setAdvancedOpen(prev => !prev),
               style: { ...BUTTON, background: 'transparent', border: 'none', padding: 0, fontSize: 13, fontWeight: 600, color: 'var(--dsw-alias-label-primary, CanvasText)', display: 'flex', alignItems: 'center', gap: 6 },
             },
@@ -1462,7 +1492,7 @@ window.__ModuleLoader__.load({
             ),
           ),
           h('p', { style: { ...NOTE, margin: '6px 0 0' } }, t('advanced.warning')),
-          advancedOpen ? h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 12, marginTop: 14, minWidth: 0 } },
+          advancedOpen ? h('div', { id: 'cl-advanced-content', style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 12, marginTop: 14, minWidth: 0 } },
             card('categories', 'categories.title', 'categories.note', categoryPaths, () => {
               const ops = []
               const invalid = []
@@ -1533,6 +1563,38 @@ window.__ModuleLoader__.load({
                 placeholder: METHOD_PATH_DEFAULT,
                 disabled: !writable,
                 onChange: event => edit(['detailDoc'], event && event.target ? event.target.value : ''),
+                style: inputStyle(!writable),
+              })),
+            ]),
+            card('persona', 'persona.title', 'persona.note', personaPaths, () => {
+              if (!Object.prototype.hasOwnProperty.call(edits, 'persona')) return { ops: [], invalid: [] }
+              const next = String(edits.persona ?? '')
+              if (!PERSONA_OPTIONS.some(option => option.id === next)) return { ops: [], invalid: ['persona'] }
+              if (next === textAt(value, ['persona'])) return { ops: [], invalid: [] }
+              return { ops: [{ op: 'set', path: ['persona'], value: next }], invalid: [] }
+            }, [
+              h(Field, { key: 'persona', label: t('persona.title') }, h('select', {
+                'data-cl-field': 'persona',
+                value: shown(['persona'], textAt(value, ['persona']) ?? 'secretary'),
+                disabled: !writable,
+                onChange: event => edit(['persona'], event && event.target ? event.target.value : ''),
+                style: inputStyle(!writable),
+              }, PERSONA_OPTIONS.map(option => h('option', { key: option.id, value: option.id }, t(option.labelKey))))),
+            ]),
+            card('frameworkVersion', 'frameworkVersion.title', 'frameworkVersion.note', frameworkVersionPaths, () => {
+              if (!Object.prototype.hasOwnProperty.call(edits, 'frameworkVersion')) return { ops: [], invalid: [] }
+              const next = String(edits.frameworkVersion ?? '').trim()
+              if (!FRAMEWORK_VERSION_PATTERN.test(next)) return { ops: [], invalid: ['frameworkVersion'] }
+              if (next === textAt(value, ['frameworkVersion'])) return { ops: [], invalid: [] }
+              return { ops: [{ op: 'set', path: ['frameworkVersion'], value: next }], invalid: [] }
+            }, [
+              h(Field, { key: 'frameworkVersion', label: t('frameworkVersion.title') }, h('input', {
+                type: 'text',
+                'data-cl-field': 'frameworkVersion',
+                value: shown(['frameworkVersion'], textAt(value, ['frameworkVersion']) ?? ''),
+                placeholder: '1.0.0',
+                disabled: !writable,
+                onChange: event => edit(['frameworkVersion'], event && event.target ? event.target.value : ''),
                 style: inputStyle(!writable),
               })),
             ]),
