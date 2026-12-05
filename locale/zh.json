@@ -59,15 +59,13 @@
   "desk.brain.metricTasks": "待办任务",
   "desk.brain.metricOverdue": "逾期任务",
   "desk.brain.metricActions": "行动记录",
-  "settings.group.runtime": "运行与入口",
-  "settings.group.runtimeNote": "查看运行状态，并管理账桌入口显示。",
-  "settings.group.storage": "记忆与存储",
-  "settings.group.storageNote": "管理跨会话记忆、自动开启目录和远端存储出口。",
-  "settings.group.safety": "行动与安全",
-  "settings.group.safetyNote": "预授权只定义可通过的范围，不代表自动执行。",
-  "settings.group.data": "数据管理",
-  "settings.group.dataNote": "通过会话命令导出、导入、查询和审计数据。",
   "desk.brain.goalDue": "期限",
   "desk.brain.taskDepends": "前置依赖",
-  "desk.brain.taskBlockedBy": "被阻塞项"
+  "desk.brain.taskBlockedBy": "被阻塞项",
+  "settings.group.basicNote": "管理常用开关与记录来源。",
+  "settings.group.basic": "基础设置",
+  "settings.group.collectNote": "设置自动开启范围，并管理需要注入的文件。",
+  "settings.group.collect": "记忆与自动采集",
+  "settings.group.securityNote": "管理远端出口、行动授权和数据操作。",
+  "settings.group.security": "安全与数据"
 }
