@@ -1,6 +1,6 @@
 {
   "name": "life-ledger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Personal life ledger: classify messages into a typed record stream, fold it into a session projection, derive a conclusions-only profile, and render the injected framework from a switchable persona preset. Ships as an installable DeepSeek Harness plugin.",
   "license": "MIT",
   "type": "module",
