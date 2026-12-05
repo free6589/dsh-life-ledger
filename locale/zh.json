@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "生活台账",
-    "description": "在会话头部加一个按会话生效的开关。开启时把精简的核心框架（身份、职责、配额逻辑、记录纪律、不罚原则、提醒方式）注入系统提示，把每条用户消息与模型回复折成带二级细分的台账——十类主分类往下再打 65 个 subtype（另有每类一个兜底）（称重/趋势/早饭/饮水/拨打量/考勤/扣住/坦白/扣分……），每条带结构化字段（体重值、餐次、拨打量、入睡时刻、扣住天数、坦白还是被查出、分值余额）、来源角色、about、口径版本与来源事件 id。三层记忆：跨会话累计（本地 storageDomain 小库，turn/end 后入库，scope: \"global\" 跨会话查）、长期画像（只存结论：体重最新值与趋势、配额状态机、违规计数、健康标记，注入提示词只带结论）、方法论版本（frameworkVersion 盖在每条记录上，versions 表留每个版本的框架快照，version 参数按代过滤）。默认关闭：新会话只有在用户执行 /life-ledger on，或落在 Config.autoOnDirs 列出的目录里（默认清单为空）时才会开启。未挂载 storageDomain 时降级为纯会话派生并说明原因。开关是用户专属动作：它把 /life-ledger on|off 写进会话日志，所以重开或分叉会话会恢复同一状态，agent 侧没有任何工具能替你打开。注入的框架由 persona 预设提供——默认是秘书预设，可选的 ledger-dom 预设保留归属主从框架。分类关键词、作息/体重/配额基准、口径版本与框架文本都在 Config 里改；完整方法论与版本流程留在 docs/METHOD.md。设置页有两个入口（设置一级导航「生活台账」order 16 + 内置插件页标签 order 20），共用同一张表单，只摆机器配置九张卡：运行状态（只读）、采集角色、跨会话库（开关+自动开目录多行列表，加号添加/行内删除）、注入文件（绝对路径列表）、远端备份（开关/地址/密封模式）、账桌面板（deskPanel 开关）、L3 预授权范围（种类名多行列表）、数据进出口（只读指引）、完整规则书（docs/METHOD.md 一行指针）；高级折叠区（默认合上，改这里要升版本号）收分类关键词表、注入框架六段、METHOD 路径。作息/体重/配额基准是规矩，在对话里改，不进设置页；分类兜底模型、记录容量、远端超时/队列/密钥路径是内部参数，配置键保留、页面不渲染。写入走 ctx.configForms 对 life-ledger 这一条设置镜像。"
+    "description": "按会话记账的生活台账。设置页分四组：基础设置（会话开关的边界、采集范围、账桌入口）、记忆与自动采集（跨会话库、目录级自动开、挂载期注入文件）、安全与数据（L3 预授权、远端出口、数据进出口与规则书指针），以及默认折叠的高级配置（分类关键词、Persona 预设、框架六段、方法论路径、Framework Version）；高级区带风险提示，改动需 bump 版本号。每个分组独立保存、撤销与报错，没有整页保存按钮：写入走 ctx.configForms 对 life-ledger 这一条设置镜像，全部字段都是 volatile，保存即热提交，不重启、不重放会话日志。会话开关仍按会话写在会话日志里（/life-ledger on|off 或模型菜单），本页不碰；作息/体重/配额基准是规矩，在对话里改；分类兜底模型、记录容量、远端超时/队列/密钥路径是内部参数，配置键保留、页面不渲染。远端出口默认关闭，页面上常驻提示。列表一律绝对路径、空数组合法：空目录列表表示没有目录会触发自动开，空注入文件表示不注入任何文件，空预授权表示 L3 全关。两个入口（设置一级导航 order 16 + 内置插件页标签 order 20）共用同一张表单。"
   },
   "desk.brain.title": "大脑",
   "desk.brain.note": "七个视图：总览、规划、认知、记忆、行动、审计与生活台账。全部只读；行动候选与执行记录分开呈现。",
@@ -59,13 +59,13 @@
   "desk.brain.metricTasks": "待办任务",
   "desk.brain.metricOverdue": "逾期任务",
   "desk.brain.metricActions": "行动记录",
+  "settings.group.runtime": "基础设置",
+  "settings.group.runtimeNote": "会话开关的边界、采集范围与账桌入口。",
+  "settings.group.storage": "记忆与自动采集",
+  "settings.group.storageNote": "跨会话记忆、目录级自动开，以及挂载期注入的文件。",
+  "settings.group.safety": "安全与数据",
+  "settings.group.safetyNote": "预授权、远端出口与数据进出口。",
   "desk.brain.goalDue": "期限",
   "desk.brain.taskDepends": "前置依赖",
-  "desk.brain.taskBlockedBy": "被阻塞项",
-  "settings.group.basicNote": "管理常用开关与记录来源。",
-  "settings.group.basic": "基础设置",
-  "settings.group.collectNote": "设置自动开启范围，并管理需要注入的文件。",
-  "settings.group.collect": "记忆与自动采集",
-  "settings.group.securityNote": "管理远端出口、行动授权和数据操作。",
-  "settings.group.security": "安全与数据"
+  "desk.brain.taskBlockedBy": "被阻塞项"
 }
