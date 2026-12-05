@@ -275,7 +275,7 @@ window.__ModuleLoader__.load({
         'persona.secretary': 'Neutral secretary',
         'persona.ledgerDom': 'Ownership ledger',
         'frameworkVersion.title': 'Framework Version',
-        'frameworkVersion.note': 'Bump this when classification rules or injected framework text changes. The version is attached to subsequent memory records.'
+        'frameworkVersion.note': 'Bump this when classification rules or injected framework text changes. The version is attached to subsequent memory records.',
 
         'status.title': 'Runtime status',
         'status.note': 'The Life Ledger switch is controlled per session, not from this page. Enable it from the model menu or use the command below.',
