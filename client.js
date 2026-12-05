@@ -117,7 +117,7 @@ window.__ModuleLoader__.load({
         'persona.secretary': '中性秘书',
         'persona.ledgerDom': '归属台账（主从）',
         'frameworkVersion.title': 'Framework Version',
-        'frameworkVersion.note': '分类规则或注入框架发生变化时同步升级，版本记录会附着在后续记忆记录上。'
+        'frameworkVersion.note': '分类规则或注入框架发生变化时同步升级，版本记录会附着在后续记忆记录上。',
 
         'status.title': '运行状态',
         'status.note': '生活台账的开关按会话生效，不在这里切换。请在模型菜单中开启，或运行下方命令。',
