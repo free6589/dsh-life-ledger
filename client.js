@@ -3,12 +3,15 @@
  *
  * Five registrations, one per surface:
  *
- * 1. `conversation.session.header.utilities` — the per-session switch. The value
- *    comes from the Host projection (`lifeLedger`), so the Client never folds
- *    session events itself; flipping it runs the same `/life-ledger on|off`
- *    command the composer accepts, which is what writes the switch into the
- *    session log. No separate RPC surface, and nothing the agent could call to
- *    flip it.
+ * 1. `conversation.input.model.options` — the per-session switch, rendered as
+ *    one row ("启用生活台账") in the model menu. It sorts after the
+ *    agent-teamwork row (which registers without an explicit order, host
+ *    default 0) and after the other ledger row (`order: 10` there, `20`
+ *    here). The value comes from the Host projection
+ *    (`lifeLedger`), so the Client never folds session events itself;
+ *    flipping it runs the same `/life-ledger on|off` command the composer
+ *    accepts, which is what writes the switch into the session log. No
+ *    separate RPC surface, and nothing the agent could call to flip it.
  * 2. `settings.section` + `settings.section.icon` — a first-level Settings page
  *    (nav id `life-ledger`, order 16, next to the shipped entries).
  * 3. `settings.plugins.tab` — the same page as a tab inside the Plugins section,
@@ -99,11 +102,14 @@ window.__ModuleLoader__.load({
         'failed': '生活台账切换失败：{reason}',
         'count': '已记录 {count} 条',
 
+        'mode.label': '启用生活台账',
+        'mode.description': '按会话记账：开着时设定注入本会话，用户和模型的消息进入台账，查询工具可用；默认关闭。',
+
         'section.title': '生活台账',
         'section.intro': '这里改的是机器配置，七张卡：运行状态、跨会话库、远端备份、账桌面板、L3 预授权、数据进出口、完整规则书。会话开关与规矩（作息/体重/释放）都不在这里——规矩在对话里改。',
 
         'status.title': '运行状态（只读）',
-        'status.note': '总开关按会话生效，存在会话日志里。要开要关，去该会话头部点开关，或在输入框执行 /life-ledger on|off。这一页只管全局部署值，不碰开关，所以翻页不会重启插件、也不会影响别的会话。',
+        'status.note': '总开关按会话生效，存在会话日志里。要开要关，去模型菜单里点“启用生活台账”，或在输入框执行 /life-ledger on|off。这一页只管全局部署值，不碰开关，所以翻页不会重启插件、也不会影响别的会话。',
 
         'categories.title': '分类关键词（十类）',
         'categories.note': '命中关键词最多的分类胜出，并列时取先声明的一个，都不命中落「其他/未分类」。用逗号或换行分隔；留空表示这一类不参与匹配，记录仍会保留。',
@@ -245,11 +251,14 @@ window.__ModuleLoader__.load({
         'failed': 'Could not switch the life ledger: {reason}',
         'count': '{count} recorded',
 
+        'mode.label': 'Enable life ledger',
+        'mode.description': 'Record this session: while on, the framework is injected, user and model messages enter the ledger, and the query tool is available. Off by default.',
+
         'section.title': 'Life ledger',
         'section.intro': 'Machine configuration only, seven cards: master status, cross-session store, remote backup, the desk panel, L3 granted scopes, data takeout and the full rulebook. The per-session switch and the rules (routine/weight/release) are not here — the rules change in the conversation.',
 
         'status.title': 'Master status (read-only)',
-        'status.note': 'The switch is per session and lives in the session log. Turn it on or off from that session\'s header, or run /life-ledger on|off in the composer. This page only changes deployment values, so nothing here restarts the plugin or affects another session.',
+        'status.note': 'The switch is per session and lives in the session log. Turn it on or off from the model menu (“Enable life ledger”), or run /life-ledger on|off in the composer. This page only changes deployment values, so nothing here restarts the plugin or affects another session.',
 
         'categories.title': 'Classification keywords (ten categories)',
         'categories.note': 'The category with the most keyword hits wins; ties go to the one declared first, and no hit falls back to Other/uncategorised. Separate with commas or newlines; an empty list means that category never matches — records are still kept.',
@@ -403,8 +412,14 @@ window.__ModuleLoader__.load({
       transition: 'left 120ms ease',
     }
 
-    function LifeLedgerToggle(props) {
-      const { useProjection, toggleLedger, t } = props
+    /* One row in the model menu, below the agent-teamwork row: label on the
+     * left (native tooltip carries the description), the same custom switch
+     * on the right. Failures go to the menu owner's toast via
+     * `reportFailure`, exactly like the teamwork row; the inline `!` is only
+     * the fallback when the owner passes no reporter.
+     */
+    function LifeLedgerModeToggle(props) {
+      const { useProjection, toggleLedger, t, locked, reportFailure } = props
       const ledger = useProjection(KEY)
       const [busy, setBusy] = React.useState(false)
       const [failure, setFailure] = React.useState(null)
@@ -421,69 +436,85 @@ window.__ModuleLoader__.load({
       const count = typeof ledger.records === 'number' ? ledger.records : 0
       const hint = active ? t('on') : t('off')
       const title = `${hint}${count > 0 ? ` · ${t('count', { count })}` : ''}`
+      const unavailable = busy || locked === true
+
+      const report = (reason) => {
+        if (typeof reportFailure === 'function') reportFailure(t('failed', { reason }))
+        else setFailure(reason)
+      }
 
       const onToggle = () => {
-        if (busy) return
+        if (unavailable) return
         setBusy(true)
         setFailure(null)
         const settled = toggleLedger(active !== true)
         Promise.resolve(settled).then(
           (reason) => {
             if (!alive.current) return
-            setFailure(typeof reason === 'string' && reason !== '' ? reason : null)
             setBusy(false)
+            if (typeof reason === 'string' && reason !== '') report(reason)
           },
           (error) => {
             if (!alive.current) return
-            setFailure(String(error && error.message ? error.message : error))
             setBusy(false)
+            report(String(error && error.message ? error.message : error))
           },
         )
       }
 
       return h(
-        'button',
+        'div',
         {
-          type: 'button',
-          role: 'switch',
-          'aria-checked': active,
-          'aria-label': t('label'),
-          'aria-busy': busy,
-          'data-life-ledger-toggle': active ? 'on' : 'off',
-          title: busy ? t('busy') : title,
-          disabled: busy,
-          onClick: onToggle,
+          role: 'group',
+          'aria-label': t('mode.label'),
+          title: t('mode.description'),
           style: {
-            display: 'inline-flex',
+            display: 'flex',
             alignItems: 'center',
-            gap: 6,
-            border: 'none',
-            background: 'transparent',
-            padding: '2px 4px',
-            margin: 0,
-            borderRadius: 6,
-            font: 'inherit',
-            fontSize: 12,
-            lineHeight: '16px',
-            color: 'var(--dsw-alias-label-secondary)',
-            cursor: busy ? 'progress' : 'pointer',
-            opacity: busy ? 0.6 : 1,
+            justifyContent: 'space-between',
+            gap: 12,
+            width: '100%',
+            padding: '6px 2px',
           },
         },
         h(
           'span',
           {
-            'aria-hidden': true,
+            style: {
+              flex: '1 1 auto',
+              fontSize: 13,
+              lineHeight: '20px',
+              color: 'var(--dsw-alias-label-primary)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            },
+          },
+          t('mode.label'),
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'switch',
+            'aria-checked': active,
+            'aria-label': t('mode.label'),
+            'aria-busy': busy,
+            'data-life-ledger-toggle': active ? 'on' : 'off',
+            title: busy ? t('busy') : title,
+            disabled: unavailable,
+            onClick: onToggle,
             style: {
               ...TRACK,
               background: active
                 ? 'var(--dsw-alias-state-business-primary, Highlight)'
                 : 'var(--dsw-alias-border-l2, GrayText)',
+              opacity: unavailable ? 0.6 : 1,
+              cursor: unavailable ? 'progress' : 'pointer',
             },
           },
           h('span', { style: { ...THUMB, left: active ? 14 : 2 } }),
         ),
-        h('span', { style: { whiteSpace: 'nowrap' } }, t('label')),
         failure === null
           ? null
           : h(
@@ -2214,13 +2245,19 @@ window.__ModuleLoader__.load({
           },
         })
 
-        ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
-          name: 'conversation.session.header.utilities',
-          id: 'life-ledger-toggle',
-          order: -6,
+        // The per-session switch, rendered in the model menu below the
+        // agent-teamwork row. The teamwork entry registers without an
+        // explicit order (host default 0); the other ledger row uses 10,
+        // so 20 sorts this row after both. If the host ever sorts menu
+        // rows differently, the worst case is the rows swapping places —
+        // placement only, no behavior.
+        ctx.slots.inject('conversation.input.model.options', () => ctx.slots.register({
+          name: 'conversation.input.model.options',
+          id: 'life-ledger',
+          order: 20,
           locale: NS,
           inject: toggleInjected,
-        }, LifeLedgerToggle))
+        }, LifeLedgerModeToggle))
 
         // The settings form bridge is one per plugin: both settings entries read
         // the same service handle, so they can never disagree about the entry.
